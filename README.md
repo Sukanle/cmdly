@@ -34,6 +34,13 @@ Something is missing here? Let me know!
 | CMake | 4.0 or newer |
 | Compiler | any C++17 capable compiler (GCC 8+, Clang 7+, MSVC 19.14+) |
 | Build system | any CMake supported generator (Makefiles, Ninja, ...) |
+| Platform | Linux, macOS, Windows |
+
+On Windows, `StandardIO` talks to the console through the Win32 API and switches
+the console to its raw mode equivalent, so it needs Windows 10 (1607) or newer
+for full functionality. Windows Terminal and recent `conhost` builds support the
+virtual terminal sequences the library relies on for colors, cursor handling and
+key reading.
 
 ## Dependencies
 
@@ -71,13 +78,26 @@ listed in `CMAKE_PREFIX_PATH`).
 
 ## Building
 ```sh
-$ git clone https://github.com/lpodkalicki/cmdly.git
+$ git clone https://github.com/Sukanle/cmdly.git
 $ cd cmdly
 $ mkdir build
 $ cd build
 $ cmake ../ -DBUILD_TESTING=1 -DBUILD_EXAMPLES=1
 $ make
 ```
+
+The steps are the same on Windows; only the generator/compiler differs:
+
+```powershell
+> git clone https://github.com/Sukanle/cmdly.git
+> cd cmdly
+> cmake -B build -DBUILD_TESTING=1 -DBUILD_EXAMPLES=1
+> cmake --build build --config Release
+```
+
+When building from a Visual Studio developer prompt, MSVC works out of the box.
+With MinGW/Ninja point CMake at the toolchain explicitly, for example
+`-G Ninja -DCMAKE_CXX_COMPILER=g++`.
 
 Build options:
 

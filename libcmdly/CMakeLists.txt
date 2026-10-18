@@ -2,7 +2,10 @@ set(TARGET_NAME "cmdly")
 file(GLOB_RECURSE TARGET_SOURCES "src/*.cpp")
 add_library(${TARGET_NAME}_object OBJECT ${TARGET_SOURCES})
 set_property(TARGET ${TARGET_NAME}_object PROPERTY POSITION_INDEPENDENT_CODE 1)
-target_compile_options(${TARGET_NAME}_object PUBLIC -Wall -Wextra -pedantic -O3)
+target_compile_options(
+    ${TARGET_NAME}_object
+    PUBLIC $<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive->
+    PUBLIC $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -pedantic -O3>)
 target_link_libraries(${TARGET_NAME}_object PUBLIC fmt::fmt)
 target_include_directories(
     ${TARGET_NAME}_object

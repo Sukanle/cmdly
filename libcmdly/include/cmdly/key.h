@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -8,12 +8,8 @@
 #ifndef CMDLY_KEY_H
 #define CMDLY_KEY_H
 
-#include <unistd.h>
-#include <termios.h>
-#include <fcntl.h>
-#include <sys/ioctl.h>
-#include <sys/stat.h>
-
+#include <cctype>
+#include <ostream>
 #include <string>
 
 #include <iterator>
@@ -78,7 +74,7 @@ public:
             for (unsigned char c : _sequence) {
                 if (c == '\033')
                     fmt::format_to(std::back_inserter(buf), "^");
-                else if (isprint(c))
+                else if (std::isprint(c))
                     fmt::format_to(std::back_inserter(buf), "{}", static_cast<char>(c));
                 else
                     fmt::format_to(std::back_inserter(buf), "\\{}", static_cast<int>(c));

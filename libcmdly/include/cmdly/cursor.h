@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -50,12 +50,12 @@ public:
     }
 
     void moveToHome() {
-        _col = _line.prompt().length() + 1;
+        _col = static_cast<uint32_t>(_line.prompt().length() + 1);
         updatePosition();
     }
 
     void moveToEnd() {
-        _col = _line.length() + 1;
+        _col = static_cast<uint32_t>(_line.length() + 1);
         updatePosition();
     }
 

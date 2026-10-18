@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -56,8 +56,9 @@ std::shared_ptr<Completion::SearchResult> Completion::search(const std::string &
     // find longest common prefix
     std::string first = result->words.front();
     std::string last = result->words.back();
-    auto mismatch =
-        std::mismatch(first.begin(), first.begin() + static_cast<ssize_t>(result->smallest_word_length), last.begin());
+    auto mismatch = std::mismatch(
+        first.begin(), first.begin() + static_cast<std::string::difference_type>(result->smallest_word_length),
+        last.begin());
     result->longest_common_prefix = first.substr(0, mismatch.first - first.begin());
 
     return result;
