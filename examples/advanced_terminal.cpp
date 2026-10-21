@@ -10,7 +10,8 @@
 
 int main() {
     fmt::print("Welcome to Advanced Console!\n");
-    fmt::print("To quit type \"exit\" or press <CTRL+C>\n");
+    fmt::print("To quit type \"exit\" or press <CTRL+D>\n");
+    fmt::print("Press <CTRL+C> to discard the current line\n");
 
     auto io = std::make_shared<cmdly::StandardIO>();
     auto history = std::make_shared<cmdly::MemoryHistory>();
@@ -36,6 +37,20 @@ int main() {
             return cmdly::KeyPressed::Status::CONTINUE;
         });
 
+    // By default both <CTRL+C> and <CTRL+D> quit the terminal (see
+    // Terminal::registerDefaultKeyListeners). Drop the default <CTRL+C>
+    // binding and replace it with a handler that only discards the current
+    // line: it clears the input, redraws the prompt and keeps reading. The
+    // <CTRL+D> binding is left untouched, so it still quits the program.
+    terminal->removeKeyPressed(cmdly::Key::Ctrl('c'));
+    terminal->onKeyPressed(
+        cmdly::Key::Ctrl('c'), [](const cmdly::Key &, cmdly::Line &line, cmdly::Cursor &cursor, cmdly::Terminal &) {
+            line.setContent("");
+            line.update();
+            cursor.moveToHome();
+            return cmdly::KeyPressed::Status::CONTINUE;
+        });
+
     terminal->onLineEntered([](const std::string &line, cmdly::Terminal &terminal) {
         if (line == "help") {
             terminal.writeText("Allowed commands:\n");
@@ -55,7 +70,10 @@ int main() {
 #else
         if (!line.compare(0, 4, "echo")) {
 #endif
-            terminal.writeText(line.substr(5) + "\n");
+            if (line.size() > 4)
+                terminal.writeText(line.substr(5) + "\n");
+            else
+                terminal.writeText("\n");
             return cmdly::LineEntered::Status::CONTINUE;
         }
         return cmdly::LineEntered::Status::OK;
