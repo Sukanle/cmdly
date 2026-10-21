@@ -22,9 +22,17 @@ int main() {
     terminal->setCursorStyle(cmdly::CursorStyle(cmdly::RgbColor::Red));
 
     terminal->onKeyPressed(
-        cmdly::Key::Ctrl('h'), [](const cmdly::Key &, cmdly::Line &line, cmdly::Cursor &, cmdly::Terminal &terminal) {
-            terminal.writeText("\nhello!\n", cmdly::TextStyle(cmdly::Color::Red));
+        cmdly::Key::Ctrl('h'), [](const cmdly::Key &, cmdly::Line &line, cmdly::Cursor &cursor, cmdly::Terminal &terminal) {
+            // Erase the current input line, otherwise the message printed
+            // below would leave a stale copy of the line behind.
+            terminal.writeText("\r\033[K");
+            terminal.writeText("hello!\n", cmdly::TextStyle(cmdly::Color::Red));
             line.update();
+            // Printing the message moved the terminal cursor to another row,
+            // so the cached cursor position has to be refreshed. Without this
+            // the next keystroke would move the cursor back to the row the
+            // message was printed from.
+            cursor.sync();
             return cmdly::KeyPressed::Status::CONTINUE;
         });
 

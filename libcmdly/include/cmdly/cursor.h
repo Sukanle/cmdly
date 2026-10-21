@@ -31,6 +31,23 @@ public:
         updatePosition();
     }
 
+    /**
+     * Synchronise the cached row with the terminal.
+     *
+     * The cursor caches its position, so any output that moves the terminal
+     * cursor (a multi-line message printed while a line is being edited, for
+     * example) leaves the cached row stale. Calling sync() re-reads the real
+     * position from the terminal and adopts its row, while the logical column
+     * within the edited line is kept. The terminal cursor is then moved back
+     * to that position.
+     */
+    void sync() {
+        uint32_t col = _col;
+        readPosition();
+        _col = col;
+        updatePosition();
+    }
+
     [[nodiscard]] uint32_t row() const { return _row; }
 
     [[nodiscard]] uint32_t col() const { return _col; }
