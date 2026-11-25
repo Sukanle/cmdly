@@ -38,3 +38,27 @@ TEST(TerminalTest, checkReadLineReturnsValidCommand) {
     auto line = terminal->readLine("prompt> ");
     EXPECT_EQ("abc", line);
 }
+
+class NoCursorReplyIOMock : public IOMock {
+public:
+    std::deque<cmdly::Key> keys = {cmdly::Key('o'), cmdly::Key('k'), cmdly::Key::Enter};
+
+    cmdly::Key getKey() override {
+        auto k = keys.front();
+        keys.pop_front();
+        return k;
+    }
+
+    char getChar() override { return -1; }
+};
+
+TEST(TerminalTest, checkReadLineFallsBackWhenCursorPositionIsUnavailable) {
+    auto io = std::make_shared<NoCursorReplyIOMock>();
+    auto terminal = std::make_unique<cmdly::Terminal>(io);
+    auto *io_mock = reinterpret_cast<NoCursorReplyIOMock *>(io.get());
+
+    EXPECT_CALL(*io_mock, write(::testing::_)).Times(::testing::AtLeast(1));
+
+    auto line = terminal->readLine("prompt> ");
+    EXPECT_EQ("ok", line);
+}

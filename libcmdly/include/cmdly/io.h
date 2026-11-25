@@ -10,7 +10,10 @@
 
 #include <stdint.h>
 
+#include <poll.h>
 #include <unistd.h>
+
+#include <cstdio>
 
 #include <cmdly/exception.h>
 #include <cmdly/key.h>
@@ -24,6 +27,31 @@ public:
     virtual char getChar() = 0;
     virtual void write(const std::string &data) const = 0;
     virtual void getWindowSize(size_t *cols, size_t *rows) const = 0;
+
+    /**
+     * Ask the terminal for the cursor position with a DSR query (ESC[6n).
+     *
+     * Returns false when the transport cannot answer, for example when stdout is
+     * redirected, the reply times out, or the reply is malformed. Callers must
+     * treat that as "position unknown" and fall back to relative cursor motion.
+     * The default implementation keeps the historical blocking getChar() loop so
+     * existing IO implementations and test doubles continue to work.
+     */
+    virtual bool getCursorPosition(uint32_t &row, uint32_t &col) {
+        write("\033[6n");
+        char data[32] = {0};
+        for (size_t i = 0; i < sizeof(data) - 1; ++i) {
+            data[i] = getChar();
+            if (data[i] < 0 || data[i] == 'R') break;
+        }
+
+        unsigned int parsed_row = 0;
+        unsigned int parsed_col = 0;
+        if (std::sscanf(data, "\033[%u;%uR", &parsed_row, &parsed_col) != 2) return false;
+        row = parsed_row;
+        col = parsed_col;
+        return true;
+    }
 
     const IO &operator<<(const Key &key) const {
         write(key.str());
@@ -73,6 +101,42 @@ public:
         return c;
     }
 
+    bool getCursorPosition(uint32_t &row, uint32_t &col) override {
+        if (_cursor_position_unsupported) return false;
+        if (::isatty(STDIN_FILENO) == 0 || ::isatty(STDOUT_FILENO) == 0) return false;
+
+        write("\033[6n");
+
+        char data[32] = {0};
+        size_t length = 0;
+        enterRawMode();
+        while (length < sizeof(data) - 1) {
+            struct pollfd pfd = {STDIN_FILENO, POLLIN, 0};
+            if (::poll(&pfd, 1, 100) <= 0) break;
+            const ssize_t read_len = ::read(STDIN_FILENO, &data[length], 1);
+            if (read_len != 1) break;
+            if (length == 0 && data[0] != '\033') break;
+            if (data[length] == 'R') {
+                ++length;
+                break;
+            }
+            ++length;
+        }
+        exitRawMode();
+
+        unsigned int parsed_row = 0;
+        unsigned int parsed_col = 0;
+        if (std::sscanf(data, "\033[%u;%uR", &parsed_row, &parsed_col) == 2) {
+            row = parsed_row;
+            col = parsed_col;
+            return true;
+        }
+
+        // Do not query again on every prompt when this terminal never answers.
+        _cursor_position_unsupported = true;
+        return false;
+    }
+
     void getWindowSize(size_t *cols, size_t *rows) const override {
         struct winsize ws = {};
         ioctl(STDIN_FILENO, TIOCGWINSZ, &ws);
@@ -95,6 +159,7 @@ public:
 
 protected:
     struct termios _term{};
+    bool _cursor_position_unsupported = false;
 
     void enterRawMode() {
         tcgetattr(STDIN_FILENO, &_term);

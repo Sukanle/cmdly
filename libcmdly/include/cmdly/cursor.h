@@ -78,21 +78,30 @@ public:
 private:
     Line &_line;
     std::shared_ptr<IO> _io;
-    uint32_t _row = 0;
-    uint32_t _col = 0;
+    uint32_t _row = 1;
+    uint32_t _col = 1;
+    bool _position_known = false;
 
     void readPosition() {
-        *_io << "\033[6n";
-        fflush(stdout);
-        char data[32] = {0};
-        for (size_t i = 0; i < sizeof(data) - 1; ++i) {
-            data[i] = _io->getChar();
-            if (data[i] < 0 || data[i] == 'R') break;
+        _position_known = _io->getCursorPosition(_row, _col);
+        if (!_position_known) {
+            _row = 1;
+            _col = 1;
         }
-        if (sscanf(data, "\033[%u;%uR", &_row, &_col) != 2) throw CursorError("could not read position");
     }
 
-    void updatePosition() { *_io << "\033[" << _row << ";" << _col << "H"; }
+    void updatePosition() {
+        if (_position_known) {
+            *_io << "\033[" << _row << ";" << _col << "H";
+            return;
+        }
+
+        // Without a DSR reply the absolute row is unknown. Keep the cursor on
+        // the current line and move relative to its start instead of jumping to
+        // a guessed absolute position.
+        *_io << "\r";
+        if (_col > 1) *_io << "\033[" << (_col - 1) << "C";
+    }
 }; /* End of class Cursor */
 
 } /* End of namespace cmdly */
