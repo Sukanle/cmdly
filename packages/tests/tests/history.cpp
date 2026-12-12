@@ -5,8 +5,6 @@
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
 
-#include <cstdlib>
-
 import std.compat;
 
 import skl.cmdly;
@@ -15,9 +13,28 @@ import mcpplibs.mtest;
 using mcpplibs::mtest::eq;
 using mcpplibs::mtest::expect;
 using mcpplibs::mtest::fatal;
-using mcpplibs::mtest::nothrow;
-using mcpplibs::mtest::throws;
 using mcpplibs::mtest::UTest;
+
+namespace {
+
+// A fresh directory under the system temp directory. mkdtemp is POSIX-only,
+// so the tests create the name themselves and let create_directory fail when
+// another process took it.
+std::filesystem::path make_temp_directory() {
+    std::error_code error;
+    const auto base = std::filesystem::temp_directory_path(error);
+    if (error) return {};
+
+    for (unsigned attempt = 0; attempt < 32; ++attempt) {
+        const auto candidate =
+            base / std::format("cmdly-history-{}-{}", std::random_device{}(), static_cast<unsigned long>(attempt));
+        if (std::filesystem::create_directory(candidate, error)) return candidate;
+        error.clear();
+    }
+    return {};
+}
+
+}   // namespace
 
 UTest empty_history{"a new history is empty", [] {
                         skl::cmdly::MemoryHistory history;
@@ -72,10 +89,9 @@ UTest duplicate_history{"insert moves a repeated line to the front", [] {
                         }};
 
 UTest file_history_round_trip{"FileHistory saves and loads lines", [] {
-                                  auto path =
-                                      (std::filesystem::temp_directory_path() / "cmdly-history-XXXXXX").string();
-                                  expect(fatal(::mkdtemp(path.data()) != nullptr));
-                                  const auto file = std::filesystem::path(path) / "history";
+                                  const auto path = make_temp_directory();
+                                  expect(fatal(!path.empty()));
+                                  const auto file = path / "history";
 
                                   skl::cmdly::FileHistory history(file);
                                   expect(history.load().has_value());
@@ -93,19 +109,21 @@ UTest file_history_round_trip{"FileHistory saves and loads lines", [] {
 
 UTest file_history_save_failure_keeps_data{
     "a failed save does not replace the existing file", [] {
-        auto path = (std::filesystem::temp_directory_path() / "cmdly-history-XXXXXX").string();
-        expect(fatal(::mkdtemp(path.data()) != nullptr));
-        const auto file = std::filesystem::path(path) / "history";
+        const auto path = make_temp_directory();
+        expect(fatal(!path.empty()));
+        const auto file = path / "history";
         {
             std::ofstream out(file);
             out << "preserved\n";
         }
 
-        skl::cmdly::FileHistory history(std::filesystem::path(path) / "missing" / "history");
+        skl::cmdly::FileHistory history(path / "missing" / "history");
         history.insert("new command");
         const auto saved = history.save();
         expect(!saved);
+#ifndef _WIN32
         expect(eq(int(saved.error().code().value()), int(std::errc::no_such_file_or_directory)));
+#endif
 
         std::ifstream in(file);
         std::string line;

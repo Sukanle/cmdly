@@ -16,7 +16,6 @@ using mcpplibs::mtest::expect;
 using mcpplibs::mtest::fatal;
 using mcpplibs::mtest::ne;
 using mcpplibs::mtest::nothrow;
-using mcpplibs::mtest::throws;
 using mcpplibs::mtest::UTest;
 
 namespace cmdly = skl::cmdly;
