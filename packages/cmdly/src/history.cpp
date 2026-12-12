@@ -7,13 +7,230 @@
 
 module;
 
-#include <cerrno>
-#include <stdlib.h>
-#include <unistd.h>
+#ifdef _WIN32
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
+#else
+#  include <cerrno>
+#  include <stdlib.h>
+#  include <unistd.h>
+#endif
 
 module skl.cmdly;
 
 namespace skl::cmdly {
+
+namespace {
+
+#ifdef _WIN32
+std::error_code lastError() { return std::error_code(static_cast<int>(::GetLastError()), std::system_category()); }
+#endif
+
+/**
+ * A temporary file next to the destination, filled and then published with a
+ * single replace operation.
+ *
+ * POSIX uses `mkstemp`, `write`, `fsync` and `rename`; Windows uses
+ * `GetTempFileNameW`, `WriteFile`, `FlushFileBuffers` and `MoveFileExW` with
+ * `MOVEFILE_REPLACE_EXISTING`. Both create the file exclusively, so a name that
+ * another process guessed cannot be pre-created to redirect the write.
+ */
+class TempFile {
+public:
+    TempFile() = default;
+    ~TempFile() { discard(); }
+    TempFile(const TempFile &) = delete;
+    TempFile &operator=(const TempFile &) = delete;
+    TempFile(TempFile &&other) noexcept { swap(other); }
+    TempFile &operator=(TempFile &&other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    static TempFile create(const std::filesystem::path &target);
+
+    [[nodiscard]] bool valid() const;
+    [[nodiscard]] std::error_code error() const { return _error; }
+
+    bool write(std::string_view data);
+    bool sync();
+    bool publish(const std::filesystem::path &target);
+    void discard();
+
+private:
+    void swap(TempFile &other) noexcept;
+
+    std::error_code _error;
+#ifdef _WIN32
+    HANDLE _handle = INVALID_HANDLE_VALUE;
+    std::filesystem::path _path;
+#else
+    int _fd = -1;
+    std::string _path;
+#endif
+};
+
+#ifdef _WIN32
+TempFile TempFile::create(const std::filesystem::path &target) {
+    TempFile file;
+
+    wchar_t name[MAX_PATH] = {};
+    const auto directory = target.parent_path().wstring();
+    if (!::GetTempFileNameW(directory.empty() ? L"." : directory.c_str(), L"cmd", 0, name)) {
+        file._error = lastError();
+        return file;
+    }
+
+    file._path = name;
+    file._handle = ::CreateFileW(name, GENERIC_WRITE, 0, nullptr, TRUNCATE_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file._handle == INVALID_HANDLE_VALUE) {
+        file._error = lastError();
+        file.discard();
+    }
+    return file;
+}
+
+bool TempFile::valid() const { return _handle != INVALID_HANDLE_VALUE; }
+
+bool TempFile::write(const std::string_view data) {
+    size_t offset = 0;
+    while (offset < data.size()) {
+        DWORD written = 0;
+        const auto chunk = static_cast<DWORD>(std::min<size_t>(data.size() - offset, 1U << 20));
+        if (!::WriteFile(_handle, data.data() + offset, chunk, &written, nullptr) || written == 0) {
+            _error = lastError();
+            return false;
+        }
+        offset += written;
+    }
+    return true;
+}
+
+bool TempFile::sync() {
+    if (!::FlushFileBuffers(_handle)) {
+        _error = lastError();
+        return false;
+    }
+    return true;
+}
+
+bool TempFile::publish(const std::filesystem::path &target) {
+    if (!::CloseHandle(_handle)) {
+        _handle = INVALID_HANDLE_VALUE;
+        _error = lastError();
+        discard();
+        return false;
+    }
+    _handle = INVALID_HANDLE_VALUE;
+
+    if (!::MoveFileExW(_path.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        _error = lastError();
+        discard();
+        return false;
+    }
+    _path.clear();
+    return true;
+}
+
+void TempFile::discard() {
+    if (_handle != INVALID_HANDLE_VALUE) {
+        ::CloseHandle(_handle);
+        _handle = INVALID_HANDLE_VALUE;
+    }
+    if (!_path.empty()) {
+        ::DeleteFileW(_path.c_str());
+        _path.clear();
+    }
+}
+
+void TempFile::swap(TempFile &other) noexcept {
+    std::swap(_error, other._error);
+    std::swap(_handle, other._handle);
+    std::swap(_path, other._path);
+}
+#else
+TempFile TempFile::create(const std::filesystem::path &target) {
+    TempFile file;
+    file._path = target.string() + ".tmp.XXXXXX";
+
+    const int fd = ::mkstemp(file._path.data());
+    if (fd < 0) {
+        file._error = std::error_code(errno, std::system_category());
+        return file;
+    }
+    file._fd = fd;
+    return file;
+}
+
+bool TempFile::valid() const { return _fd >= 0; }
+
+bool TempFile::write(const std::string_view data) {
+    size_t offset = 0;
+    while (offset < data.size()) {
+        const auto count = ::write(_fd, data.data() + offset, data.size() - offset);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) {
+            _error = std::error_code(errno, std::system_category());
+            return false;
+        }
+        offset += static_cast<size_t>(count);
+    }
+    return true;
+}
+
+bool TempFile::sync() {
+    if (::fsync(_fd) != 0) {
+        _error = std::error_code(errno, std::system_category());
+        return false;
+    }
+    return true;
+}
+
+bool TempFile::publish(const std::filesystem::path &target) {
+    if (::close(_fd) != 0) {
+        _fd = -1;
+        _error = std::error_code(errno, std::system_category());
+        discard();
+        return false;
+    }
+    _fd = -1;
+
+    std::error_code error;
+    std::filesystem::rename(_path, target, error);
+    if (error) {
+        _error = error;
+        discard();
+        return false;
+    }
+    _path.clear();
+    return true;
+}
+
+void TempFile::discard() {
+    if (_fd >= 0) {
+        ::close(_fd);
+        _fd = -1;
+    }
+    if (!_path.empty()) {
+        ::unlink(_path.c_str());
+        _path.clear();
+    }
+}
+
+void TempFile::swap(TempFile &other) noexcept {
+    std::swap(_error, other._error);
+    std::swap(_fd, other._fd);
+    std::swap(_path, other._path);
+}
+#endif
+
+}   // namespace
+
 History::History(const size_t limit)
     : _limit(limit)
     , _index{-1} {}
@@ -103,49 +320,24 @@ std::expected<void, IOError> FileHistory::load() {
 }
 
 std::expected<void, IOError> FileHistory::save() {
-    // Create the temporary file in the destination directory so rename is atomic.
-    std::string temp_path = _file_path.string() + ".tmp.XXXXXX";
-    int fd = mkstemp(temp_path.data());
-    if (fd < 0)
-        return std::unexpected(
-            IOError(std::error_code(errno, std::system_category()), "could not create temporary history file"));
-
-    // Close the descriptor and drop the temporary file before reporting.
-    const auto discard = [&](IOError error) -> std::expected<void, IOError> {
-        if (fd >= 0) close(fd);
-
-        unlink(temp_path.c_str());
-        return std::unexpected(std::move(error));
-    };
-
-    const auto write_all = [&](const std::string &data) {
-        size_t offset = 0;
-        while (offset < data.size()) {
-            const auto n = ::write(fd, data.data() + offset, data.size() - offset);
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0) return false;
-
-            offset += static_cast<size_t>(n);
-        }
-        return true;
-    };
-
-    for (const auto &line : _lines)
-        if (!write_all(line) || !write_all("\n"))
-            return discard(IOError(std::error_code(errno, std::system_category()), "could not write history file"));
-
-    if (fsync(fd) != 0)
-        return discard(IOError(std::error_code(errno, std::system_category()), "could not sync history file"));
-
-    if (close(fd) != 0) {
-        fd = -1;
-        return discard(IOError(std::error_code(errno, std::system_category()), "could not close history file"));
+    auto file = TempFile::create(_file_path);
+    if (!file.valid()) {
+        return std::unexpected(IOError(file.error(), "could not create temporary history file"));
     }
-    fd = -1;
 
-    std::error_code error;
-    std::filesystem::rename(temp_path, _file_path, error);
-    if (error) return discard(IOError(error, "could not replace history file: " + error.message()));
+    for (const auto &line : _lines) {
+        if (!file.write(line) || !file.write("\n")) {
+            return std::unexpected(IOError(file.error(), "could not write history file"));
+        }
+    }
+
+    if (!file.sync()) {
+        return std::unexpected(IOError(file.error(), "could not sync history file"));
+    }
+
+    if (!file.publish(_file_path)) {
+        return std::unexpected(IOError(file.error(), "could not replace history file"));
+    }
 
     return {};
 }

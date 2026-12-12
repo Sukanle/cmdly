@@ -307,7 +307,7 @@ if (const auto saved = history->save(); !saved) {
 }
 ```
 
-`FileHistory::load()` 允许文件在首次使用时缺失。`load()` 与 `save()` 通过 `std::expected<void, skl::cmdly::IOError>` 报告错误，不再抛出异常；错误同时提供 `what()` 与 `std::error_code`。`save()` 会在同一目录下创建临时文件，同步后 rename 覆盖目标文件，因此写入失败不会截断已有历史。
+`FileHistory::load()` 允许文件在首次使用时缺失。`load()` 与 `save()` 通过 `std::expected<void, skl::cmdly::IOError>` 报告错误，不再抛出异常；错误同时提供 `what()` 与 `std::error_code`。`save()` 会在同一目录下创建临时文件并一步替换目标文件（POSIX 用 `mkstemp`/`rename`，Windows 用 `GetTempFileNameW`/`MoveFileExW`），因此写入失败不会截断已有历史。
 
 ## 管道与重定向输入
 

@@ -32,7 +32,7 @@ The release that turns the fork into a C++23 module package built with mcpp.
 ### Fixed
 
 - `Ctrl+C` cancels the current line without leaving the application; `Ctrl+D` signals end of input.
-- File history saves atomically (temporary file, `fsync`, rename) and never truncates existing history after a failed write.
+- File history saves atomically on every platform: `mkstemp` + `fsync` + `rename` on POSIX, `GetTempFileNameW` + `FlushFileBuffers` + `MoveFileExW` on Windows. A failed write never truncates existing history.
 - Bracketed paste is limited to 1 MiB and sanitized to a single line.
 - Unicode rendering handles combining characters, emoji clusters and wrapped lines, and redraws after a terminal resize.
 

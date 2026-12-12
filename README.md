@@ -303,7 +303,7 @@ if (const auto saved = history->save(); !saved) {
 }
 ```
 
-`FileHistory::load()` accepts a missing file on first use. `load()` and `save()` report failures as `std::expected<void, skl::cmdly::IOError>` instead of throwing; the error carries both `what()` and a `std::error_code`. Saving writes a temporary file in the same directory, synchronizes it, and renames it over the destination so a failed write cannot truncate existing history.
+`FileHistory::load()` accepts a missing file on first use. `load()` and `save()` report failures as `std::expected<void, skl::cmdly::IOError>` instead of throwing; the error carries both `what()` and a `std::error_code`. Saving writes a temporary file in the same directory and replaces the destination in one step (`mkstemp`/`rename` on POSIX, `GetTempFileNameW`/`MoveFileExW` on Windows), so a failed write cannot truncate existing history.
 
 ## Pipes and redirected input
 
