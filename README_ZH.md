@@ -24,7 +24,7 @@ Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 
 - 可配置提示符、输入文本与光标样式。
 - 支持 key-pressed、line-changed 与 line-entered 回调。
 - 自动处理非交互式输入，不进入 raw 模式、不输出 ANSI 提示符，也不做终端编辑。
-- 通过显式读行结果区分已接受、被中断与 EOF。
+- 通过显式读行结果区分已接受、被中断与 EOF，并以 `std::expected` 返回。
 
 ## 环境要求
 
@@ -145,10 +145,14 @@ int main() {
 
     for (;;) {
         auto line = terminal->readLine("console> ");
-        if (terminal->endOfInput() && line.empty()) break;
+        if (!line) {
+            std::println(std::cerr, "readLine failed: {}", line.error().what());
+            break;
+        }
+        if (terminal->endOfInput() && line->empty()) break;
 
-        std::println("line={}", line);
-        if (line == "exit") {
+        std::println("line={}", *line);
+        if (*line == "exit") {
             std::println("bye!");
             break;
         }
@@ -287,15 +291,21 @@ completion->setArgumentHandler([](const skl::cmdly::Completion::Context &ctx) {
 
 ```cpp
 auto history = std::make_shared<skl::cmdly::FileHistory>(".cmdly_history", 500);
-history->load();
+if (const auto loaded = history->load(); !loaded) {
+    std::println(std::cerr, "history: {}", loaded.error().what());
+}
 
 auto terminal = std::make_unique<skl::cmdly::Terminal>(
     std::make_shared<skl::cmdly::StandardIO>(), history);
-terminal->run("console> ");
-history->save();
+if (const auto result = terminal->run("console> "); !result) {
+    std::println(std::cerr, "terminal: {}", result.error().what());
+}
+if (const auto saved = history->save(); !saved) {
+    std::println(std::cerr, "history: {}", saved.error().what());
+}
 ```
 
-`FileHistory::load()` 允许文件在首次使用时缺失；读写错误会抛出 `skl::cmdly::IOError`。`save()` 会在同一目录下创建临时文件，同步后 rename 覆盖目标文件，因此写入失败不会截断已有历史。
+`FileHistory::load()` 允许文件在首次使用时缺失。`load()` 与 `save()` 通过 `std::expected<void, skl::cmdly::IOError>` 报告错误，不再抛出异常；错误同时提供 `what()` 与 `std::error_code`。`save()` 会在同一目录下创建临时文件，同步后 rename 覆盖目标文件，因此写入失败不会截断已有历史。
 
 ## 管道与重定向输入
 
@@ -328,14 +338,14 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 | `skl.cmdly:key_decoder`   | `KeyDecoder`（转义序列、UTF-8、带括号的粘贴内容）                              |
 | `skl.cmdly:style`         | `Color`、`RgbColor`、`TextStyle`、`CursorStyle`                                |
 | `skl.cmdly:highlighter`   | `HighlightSpan`、`Highlighter`、`highlighters::none/python/bash`               |
-| `skl.cmdly:io`            | `IO`、`StandardIO`、`DummyIO`                                                  |
+| `skl.cmdly:io`            | `IO`、`StandardIO`、`DummyIO`, `Size`                                          |
 | `skl.cmdly:line_renderer` | `LineRenderer`                                                                 |
 | `skl.cmdly:line`          | `Line`                                                                         |
 | `skl.cmdly:cursor`        | `Cursor`                                                                       |
 | `skl.cmdly:listener`      | `Listener`、`KeyPressedListener`、`LineChangedListener`、`LineEnteredListener` |
 | `skl.cmdly:history`       | `History`、`MemoryHistory`、`FileHistory`                                      |
 | `skl.cmdly:completion`    | `Completion`                                                                   |
-| `skl.cmdly:terminal`      | `Terminal`                                                                     |
+| `skl.cmdly:terminal`      | `Terminal`, `ReadLineResult`                                                   |
 
 ## 许可证
 

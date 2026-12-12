@@ -78,13 +78,13 @@ UTest file_history_round_trip{"FileHistory saves and loads lines", [] {
                                   const auto file = std::filesystem::path(path) / "history";
 
                                   skl::cmdly::FileHistory history(file);
-                                  expect(nothrow([&] { history.load(); }));
+                                  expect(history.load().has_value());
                                   history.insert("first");
                                   history.insert("second");
-                                  history.save();
+                                  expect(history.save().has_value());
 
                                   skl::cmdly::FileHistory loaded(file);
-                                  loaded.load();
+                                  expect(loaded.load().has_value());
                                   expect(fatal(eq(loaded.length(), 2u)));
                                   expect(eq(loaded.next(), "second"));
                                   expect(eq(loaded.next(), "first"));
@@ -103,7 +103,9 @@ UTest file_history_save_failure_keeps_data{
 
         skl::cmdly::FileHistory history(std::filesystem::path(path) / "missing" / "history");
         history.insert("new command");
-        expect(throws<skl::cmdly::IOError>([&] { history.save(); }));
+        const auto saved = history.save();
+        expect(!saved);
+        expect(eq(int(saved.error().code().value()), int(std::errc::no_such_file_or_directory)));
 
         std::ifstream in(file);
         std::string line;

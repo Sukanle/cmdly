@@ -26,7 +26,7 @@ UTest completion_listing_pads_columns{"the second Tab lists candidates in aligne
                                           Terminal terminal(io, std::make_shared<MemoryHistory>(), completion);
 
                                           io->keys = {Key('s'), Key('t'), Key::Tab, Key::Enter};
-                                          const auto line = terminal.readLine("p> ");
+                                          const auto line = terminal.readLine("p> ").value();
 
                                           // The common prefix "sta" replaces the typed "st".
                                           expect(eq(line, "sta"));
@@ -44,7 +44,7 @@ UTest completion_listing_wraps_at_window_width{
         Terminal terminal(io, std::make_shared<MemoryHistory>(), completion);
 
         io->keys = {Key('a'), Key('l'), Key::Tab, Key::Enter};
-        (void)terminal.readLine("p> ");
+        (void)terminal.readLine("p> ").value();
 
         // "altitude" is 8 characters wide plus two columns
         // of alignment, so only one word fits in a 16 column

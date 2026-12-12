@@ -78,8 +78,11 @@ public:
         return currentLine();
     }
 
-    virtual void load() = 0;
-    virtual void save() = 0;
+    /// Loads the history. A missing file is not an error.
+    [[nodiscard]] virtual std::expected<void, IOError> load() = 0;
+
+    /// Saves the history atomically.
+    [[nodiscard]] virtual std::expected<void, IOError> save() = 0;
 
 protected:
     std::size_t limit_;
@@ -93,9 +96,9 @@ public:
     explicit MemoryHistory(std::size_t limit = 128)
         : History(limit) {}
 
-    void load() override {}
+    [[nodiscard]] std::expected<void, IOError> load() override { return {}; }
 
-    void save() override {}
+    [[nodiscard]] std::expected<void, IOError> save() override { return {}; }
 }; /* End of class MemoryHistory */
 
 class FileHistory : public History {
@@ -104,17 +107,17 @@ public:
         : History(limit)
         , file_path_(file_path) {}
 
-    void load() override {
+    [[nodiscard]] std::expected<void, IOError> load() override {
         std::error_code error;
         if (!std::filesystem::exists(file_path_, error)) {
             if (error) {
-                throw IOError("could not check history file: " + error.message());
+                return std::unexpected(IOError(error, "could not check history file: " + error.message()));
             }
-            return;   // A new history has no file yet.
+            return {};   // A new history has no file yet.
         }
         std::ifstream fp(file_path_);
         if (!fp) {
-            throw IOError("could not open history file for reading");
+            return std::unexpected(IOError("could not open history file for reading"));
         }
 
         std::vector<std::string> tmp;
@@ -123,64 +126,70 @@ public:
         }
 
         if (!fp.eof()) {
-            throw IOError("could not read history file");
+            return std::unexpected(IOError("could not read history file"));
         }
 
         for (auto &it : std::views::reverse(tmp)) {
             insert(it);
         }
+        return {};
     }
 
-    void save() override {
+    [[nodiscard]] std::expected<void, IOError> save() override {
         // Create the temporary file in the destination directory so rename is atomic.
         std::string temp_path = file_path_.string() + ".tmp.XXXXXX";
         int fd = ::mkstemp(temp_path.data());
         if (fd < 0) {
-            throw IOError("could not create temporary history file");
+            return std::unexpected(
+                IOError(std::error_code(errno, std::system_category()), "could not create temporary history file"));
         }
 
-        try {
-            const auto write_all = [&](const std::string &data) {
-                std::size_t offset = 0;
-                while (offset < data.size()) {
-                    const auto n = ::write(fd, data.data() + offset, data.size() - offset);
-                    if (n < 0 && errno == EINTR) {
-                        continue;
-                    }
-                    if (n <= 0) {
-                        throw IOError("could not write history file");
-                    }
-                    offset += static_cast<std::size_t>(n);
-                }
-            };
-
-            for (const auto &line : lines_) {
-                write_all(line);
-                write_all("\n");
-            }
-
-            if (::fsync(fd) != 0) {
-                throw IOError("could not sync history file");
-            }
-
-            if (::close(fd) != 0) {
-                fd = -1;
-                throw IOError("could not close history file");
-            }
-            fd = -1;
-
-            std::error_code error;
-            std::filesystem::rename(temp_path, file_path_, error);
-            if (error) {
-                throw IOError("could not replace history file: " + error.message());
-            }
-        } catch (...) {
+        // Close the descriptor and drop the temporary file before reporting.
+        const auto discard = [&](IOError error) -> std::expected<void, IOError> {
             if (fd >= 0) {
                 ::close(fd);
             }
             ::unlink(temp_path.c_str());
-            throw;
+            return std::unexpected(std::move(error));
+        };
+
+        const auto write_all = [&](const std::string &data) {
+            std::size_t offset = 0;
+            while (offset < data.size()) {
+                const auto n = ::write(fd, data.data() + offset, data.size() - offset);
+                if (n < 0 && errno == EINTR) {
+                    continue;
+                }
+                if (n <= 0) {
+                    return false;
+                }
+                offset += static_cast<std::size_t>(n);
+            }
+            return true;
+        };
+
+        for (const auto &line : lines_) {
+            if (!write_all(line) || !write_all("\n")) {
+                return discard(IOError(std::error_code(errno, std::system_category()), "could not write history file"));
+            }
         }
+
+        if (::fsync(fd) != 0) {
+            return discard(IOError(std::error_code(errno, std::system_category()), "could not sync history file"));
+        }
+
+        if (::close(fd) != 0) {
+            fd = -1;
+            return discard(IOError(std::error_code(errno, std::system_category()), "could not close history file"));
+        }
+        fd = -1;
+
+        std::error_code error;
+        std::filesystem::rename(temp_path, file_path_, error);
+        if (error) {
+            return discard(IOError(error, "could not replace history file: " + error.message()));
+        }
+        return {};
     }
 
 private:

@@ -44,8 +44,11 @@ The umbrella module re-exports every partition:
 | EOF or failed `read(2)` in `getChar()`  | `static_cast<char>(-1)`                             |
 | `write(2)` fails                        | `IOError` carrying the `errno` in `std::error_code` |
 | window size unavailable                 | implementation fallback (`StandardIO`: 160x24)      |
-| history file cannot be read or replaced | `IOError`                                           |
+| history file cannot be read or replaced | `std::expected` with an `IOError`                   |
+| a line cannot be read or written        | `std::expected` with an `IOError`                   |
+
+`Terminal::readLine()`, `readLineWithStatus()`, `run()` and `FileHistory::load()` / `save()` do not throw: they return `std::expected<T, IOError>`. The low-level `IO::write()` still throws, because every drawing operation goes through it and nothing below the terminal boundary has a useful place to report a failure.
 
 The renderer never queries the cursor position, so a terminal that does not answer DSR queries still works: `LineRenderer` tracks the rows it drew and moves relatively.
 
-All `skl.cmdly` exceptions derive from `CmdlyError`, which exposes both `std::error_code code()` and `what()`: `code()` is machine-readable, `what()` is for logs and terminal output. Handle the exceptions at the application boundary, for example around `Terminal::readLine()`.
+`IOError` derives from `CmdlyError`, which exposes both `std::error_code code()` and `what()`: `code()` is machine-readable, `what()` is for logs and terminal output.

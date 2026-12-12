@@ -33,10 +33,7 @@ public:
     }
     char getChar() override { return -1; }
     void write(const std::string &text) const override { output_ += text; }
-    void getWindowSize(std::size_t *cols, std::size_t *rows) const override {
-        *cols = 80;
-        *rows = 24;
-    }
+    [[nodiscard]] cmdly::Size getWindowSize() const override { return {.cols = 80, .rows = 24}; }
     [[nodiscard]] const std::string &output() const { return output_; }
 
 private:
@@ -45,17 +42,18 @@ private:
     mutable std::string output_;
 };
 
-UTest terminal_regression_piped_input_without_final_newline{"TerminalRegression: PipedInputWithoutFinalNewline", [] {
-                                                                auto io = std::make_shared<PipedInputIO>("first\nlast");
-                                                                cmdly::Terminal terminal(io);
-                                                                terminal.setCursorStyle(cmdly::CursorStyle::Default);
-                                                                expect(eq(terminal.readLine("prompt> "), "first"));
-                                                                expect(!(terminal.endOfInput()));
-                                                                expect(eq(terminal.readLine("prompt> "), "last"));
-                                                                expect(terminal.endOfInput());
-                                                                expect(eq(terminal.readLine("prompt> "), ""));
-                                                                expect(io->output().empty());
-                                                            }};
+UTest terminal_regression_piped_input_without_final_newline{
+    "TerminalRegression: PipedInputWithoutFinalNewline", [] {
+        auto io = std::make_shared<PipedInputIO>("first\nlast");
+        cmdly::Terminal terminal(io);
+        terminal.setCursorStyle(cmdly::CursorStyle::Default);
+        expect(eq(terminal.readLine("prompt> ").value(), "first"));
+        expect(!(terminal.endOfInput()));
+        expect(eq(terminal.readLine("prompt> ").value(), "last"));
+        expect(terminal.endOfInput());
+        expect(eq(terminal.readLine("prompt> ").value(), ""));
+        expect(io->output().empty());
+    }};
 
 UTest terminal_regression_piped_run_stops_at_end_of_input{
     "TerminalRegression: PipedRunStopsAtEndOfInput", [] {
@@ -210,10 +208,7 @@ public:
 
     void write(const std::string &value) const override { output += value; }
 
-    void getWindowSize(std::size_t *cols, std::size_t *rows) const override {
-        *cols = columns;
-        *rows = 24;
-    }
+    [[nodiscard]] cmdly::Size getWindowSize() const override { return {.cols = columns, .rows = 24}; }
 }; /* End of class LineRendererCaptureIO */
 
 UTest line_renderer_regression_cursor_move_redraws_after_window_resize{
@@ -372,10 +367,7 @@ public:
 
     void write(const std::string &data) const override { output_ += data; }
 
-    void getWindowSize(std::size_t *cols, std::size_t *rows) const override {
-        *cols = 80;
-        *rows = 24;
-    }
+    [[nodiscard]] cmdly::Size getWindowSize() const override { return {.cols = 80, .rows = 24}; }
 
     [[nodiscard]] const std::string &output() const { return output_; }
 
@@ -391,7 +383,7 @@ UTest terminal_regression_enter_does_not_redraw_prompt_after_newline{
         cmdly::Terminal terminal(io);
         terminal.history()->insert("help me");
 
-        expect(eq(terminal.readLine("console> "), "help"));
+        expect(eq(terminal.readLine("console> ").value(), "help"));
         expect(fatal(!(io->output().empty())));
         expect(eq(io->output().back(), '\n'));
     }};
@@ -432,7 +424,7 @@ UTest emacs_keys_regression_move_by_character_and_word{
                 cmdly::Key('c'), cmdly::Key('d'), cmdly::Key::Alt('b'), cmdly::Key::Ctrl('f'), cmdly::Key::Ctrl('b'),
                 cmdly::Key::Alt('f'), cmdly::Key::Ctrl('a'), cmdly::Key::Ctrl('e'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), "ab cd"));
+        expect(eq(terminal.readLine("p> ").value(), "ab cd"));
     }};
 
 UTest emacs_keys_regression_consecutive_backward_kills_accumulate_for_yank{
@@ -441,7 +433,7 @@ UTest emacs_keys_regression_consecutive_backward_kills_accumulate_for_yank{
             cmdly::Key('e'), cmdly::Key(' '), cmdly::Key('t'), cmdly::Key('w'), cmdly::Key('o'), cmdly::Key::Ctrl('w'),
             cmdly::Key::Ctrl('w'), cmdly::Key::Ctrl('y'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), "one two"));
+        expect(eq(terminal.readLine("p> ").value(), "one two"));
     }};
 
 UTest emacs_keys_regression_forward_kill_and_yank{
@@ -451,7 +443,7 @@ UTest emacs_keys_regression_forward_kill_and_yank{
             cmdly::Key::Ctrl('y'), cmdly::Key::Ctrl('e'), cmdly::Key::Ctrl('u'), cmdly::Key::Ctrl('y'),
             cmdly::Key::Ctrl('a'), cmdly::Key::Ctrl('k'), cmdly::Key::Ctrl('y'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), "ab cd"));
+        expect(eq(terminal.readLine("p> ").value(), "ab cd"));
     }};
 
 UTest emacs_keys_regression_ctrl_l_clears_and_redraws{
@@ -459,7 +451,7 @@ UTest emacs_keys_regression_ctrl_l_clears_and_redraws{
         auto io = std::make_shared<HistorySearchIO>(
             std::deque<cmdly::Key>{cmdly::Key('a'), cmdly::Key::Ctrl('l'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), "a"));
+        expect(eq(terminal.readLine("p> ").value(), "a"));
         expect(ne(io->output().find("\033[2J\033[H"), std::string::npos));
     }};
 
@@ -469,11 +461,11 @@ UTest terminal_regression_ctrl_c_cancels_line_without_saving_history{
             std::deque<cmdly::Key>{cmdly::Key('a'), cmdly::Key::Ctrl('c'), cmdly::Key('b'), cmdly::Key::Enter});
         auto history = std::make_shared<cmdly::MemoryHistory>();
         cmdly::Terminal terminal(io, history);
-        const auto canceled = terminal.readLineWithStatus("p> ");
+        const auto canceled = terminal.readLineWithStatus("p> ").value();
         expect(eq(canceled.status, cmdly::Terminal::ReadLineStatus::INTERRUPTED));
         expect(canceled.text.empty());
         expect(eq(history->length(), 0U));
-        const auto accepted = terminal.readLineWithStatus("p> ");
+        const auto accepted = terminal.readLineWithStatus("p> ").value();
         expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::ACCEPTED));
         expect(eq(accepted.text, "b"));
     }};
@@ -483,10 +475,10 @@ UTest terminal_regression_ctrl_d_deletes_character_or_signals_e_o_f{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key('a'), cmdly::Key('b'),
             cmdly::Key::ArrowLeft, cmdly::Key::Ctrl('d'), cmdly::Key::Enter, cmdly::Key::Ctrl('d')});
         cmdly::Terminal terminal(io);
-        const auto accepted = terminal.readLineWithStatus("p> ");
+        const auto accepted = terminal.readLineWithStatus("p> ").value();
         expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::ACCEPTED));
         expect(eq(accepted.text, "a"));
-        const auto eof = terminal.readLineWithStatus("p> ");
+        const auto eof = terminal.readLineWithStatus("p> ").value();
         expect(eq(eof.status, cmdly::Terminal::ReadLineStatus::ENDOFILE));
         expect(terminal.endOfInput());
     }};
@@ -495,7 +487,7 @@ UTest terminal_regression_stream_e_o_f_is_not_an_exit_command{
     "TerminalRegression: StreamEOFIsNotAnExitCommand", [] {
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key::EndOfFile});
         cmdly::Terminal terminal(io);
-        const auto result = terminal.readLineWithStatus("p> ");
+        const auto result = terminal.readLineWithStatus("p> ").value();
         expect(eq(result.status, cmdly::Terminal::ReadLineStatus::ENDOFILE));
         expect(result.text.empty());
         expect(eq(terminal.history()->length(), 0U));
@@ -508,7 +500,7 @@ UTest completion_regression_completes_command_at_cursor_without_dropping_argumen
         auto completion = std::make_shared<cmdly::Completion>();
         completion->insert("status");
         cmdly::Terminal terminal(io, std::make_shared<cmdly::MemoryHistory>(), completion);
-        expect(eq(terminal.readLine("p> "), "status "));
+        expect(eq(terminal.readLine("p> ").value(), "status "));
     }};
 
 UTest completion_regression_keeps_arguments_after_completed_token{
@@ -532,7 +524,7 @@ UTest completion_regression_does_not_suggest_command_names_as_arguments{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key('e'), cmdly::Key('x'),
             cmdly::Key('i'), cmdly::Key('t'), cmdly::Key(' '), cmdly::Key::Tab, cmdly::Key::Tab, cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), "exit "));
+        expect(eq(terminal.readLine("p> ").value(), "exit "));
         expect(eq(io->output().find("exit     history"), std::string::npos));
     }};
 
@@ -586,7 +578,7 @@ UTest autosuggestion_regression_right_arrow_accepts_history_suffix{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key('n'), cmdly::Key('o'),
             cmdly::Key('d'), cmdly::Key('e'), cmdly::Key::ArrowRight, cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("p> "), "node restart rx_01"));
+        expect(eq(terminal.readLine("p> ").value(), "node restart rx_01"));
         expect(ne(io->output().find("\033[2m restart rx_01"), std::string::npos));
     }};
 
@@ -597,7 +589,7 @@ UTest autosuggestion_regression_enter_does_not_accept_history_suffix{
         auto io = std::make_shared<HistorySearchIO>(
             std::deque<cmdly::Key>{cmdly::Key('n'), cmdly::Key('o'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("p> "), "no"));
+        expect(eq(terminal.readLine("p> ").value(), "no"));
     }};
 
 UTest autosuggestion_regression_end_accepts_suggestion_and_can_be_disabled{
@@ -607,7 +599,7 @@ UTest autosuggestion_regression_end_accepts_suggestion_and_can_be_disabled{
         auto io = std::make_shared<HistorySearchIO>(
             std::deque<cmdly::Key>{cmdly::Key('h'), cmdly::Key::End, cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("p> "), "history"));
+        expect(eq(terminal.readLine("p> ").value(), "history"));
 
         auto disabled_io = std::make_shared<HistorySearchIO>(
             std::deque<cmdly::Key>{cmdly::Key('h'), cmdly::Key::End, cmdly::Key::Enter});
@@ -622,7 +614,7 @@ UTest completion_regression_non_tab_key_resets_empty_line_tab_counter{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{
             cmdly::Key::Tab, cmdly::Key('x'), cmdly::Key::Backspace, cmdly::Key::Tab, cmdly::Key::Enter});
         cmdly::Terminal terminal(io);
-        expect(eq(terminal.readLine("p> "), ""));
+        expect(eq(terminal.readLine("p> ").value(), ""));
         const auto &output = io->output();
         expect(eq(std::count(output.begin(), output.end(), '\a'), 2));
     }};
@@ -647,7 +639,7 @@ UTest history_search_regression_accept_most_recent_match{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{
             cmdly::Key::Ctrl('r'), cmdly::Key('g'), cmdly::Key('i'), cmdly::Key('t'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("console> "), "git push"));
+        expect(eq(terminal.readLine("console> ").value(), "git push"));
         expect(ne(io->output().find("(reverse-i-search)`git': "), std::string::npos));
         // The highlighter inserts ANSI style codes between rendered tokens.
         const auto visible_output = std::regex_replace(io->output(), std::regex("\033\\[[0-9;]*[A-Za-z]"), "");
@@ -663,7 +655,7 @@ UTest history_search_regression_repeat_search_selects_older_match{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key::Ctrl('r'), cmdly::Key('g'),
             cmdly::Key('i'), cmdly::Key('t'), cmdly::Key::Ctrl('r'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("console> "), "git status"));
+        expect(eq(terminal.readLine("console> ").value(), "git status"));
     }};
 
 UTest history_search_regression_cancel_restores_draft{
@@ -673,7 +665,7 @@ UTest history_search_regression_cancel_restores_draft{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key('d'), cmdly::Key('r'),
             cmdly::Key::Ctrl('r'), cmdly::Key('g'), cmdly::Key::Esc, cmdly::Key('a'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("console> "), "dra"));
+        expect(eq(terminal.readLine("console> ").value(), "dra"));
     }};
 
 UTest history_search_regression_backspace_and_utf8_query{
@@ -683,7 +675,7 @@ UTest history_search_regression_backspace_and_utf8_query{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key::Ctrl('r'), cmdly::Key::Text("ż"),
             cmdly::Key::Backspace, cmdly::Key::Text("ó"), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("console> "), "zażółć"));
+        expect(eq(terminal.readLine("console> ").value(), "zażółć"));
     }};
 
 UTest history_search_regression_missing_match_keeps_draft{
@@ -693,7 +685,7 @@ UTest history_search_regression_missing_match_keeps_draft{
         auto io = std::make_shared<HistorySearchIO>(
             std::deque<cmdly::Key>{cmdly::Key('x'), cmdly::Key::Ctrl('r'), cmdly::Key('z'), cmdly::Key::Enter});
         cmdly::Terminal terminal(io, history);
-        expect(eq(terminal.readLine("console> "), "x"));
+        expect(eq(terminal.readLine("console> ").value(), "x"));
         expect(ne(io->output().find("failed reverse-i-search"), std::string::npos));
     }};
 

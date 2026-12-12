@@ -26,9 +26,7 @@ public:
         if (!io_) {
             return;
         }
-        std::size_t rows = 0;
-        io_->getWindowSize(&columns_, &rows);
-        columns_ = std::max<std::size_t>(columns_, 1);
+        columns_ = std::max<std::size_t>(io_->getWindowSize().cols, 1);
         last_prompt_style_ = prompt_style;
         last_content_style_ = content_style;
         last_suggestion_ = suggestion;
@@ -78,9 +76,7 @@ public:
 
     void moveToOffset(const std::string &prompt, const std::string &content, const std::size_t cursor_offset) {
         if (!io_) return;
-        std::size_t current_columns = 0;
-        std::size_t rows = 0;
-        io_->getWindowSize(&current_columns, &rows);
+        const std::size_t current_columns = io_->getWindowSize().cols;
         // A zero width means the IO backend did not provide a window size.
         // Keep the last known width instead of recursively redrawing forever.
         if (current_columns > 0 && current_columns != columns_) {

@@ -20,12 +20,16 @@ int main() {
 
     for (;;) {
         auto line = terminal->readLine("console> ");
-        if (terminal->endOfInput() && line.empty()) {
+        if (!line) {
+            std::println(std::cerr, "readLine failed: {}", line.error().what());
+            break;
+        }
+        if (terminal->endOfInput() && line->empty()) {
             break;
         }
 
-        std::println("line={}", line);
-        if (line == "exit") {
+        std::println("line={}", *line);
+        if (*line == "exit") {
             std::println("bye!");
             break;
         }

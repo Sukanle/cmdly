@@ -22,6 +22,7 @@ export {
         std::deque<char> chars;
         mutable std::vector<std::string> writes;
         bool interactive = true;
+        bool fail_writes = false;
         std::size_t cols = 160;
         std::size_t rows = 24;
         unsigned sessions = 0;
@@ -46,12 +47,12 @@ export {
             return c;
         }
 
-        void write(const std::string &data) const override { writes.push_back(data); }
-
-        void getWindowSize(std::size_t *window_cols, std::size_t *window_rows) const override {
-            *window_cols = cols;
-            *window_rows = rows;
+        void write(const std::string &data) const override {
+            if (fail_writes) throw skl::cmdly::IOError("write failed");
+            writes.push_back(data);
         }
+
+        [[nodiscard]] skl::cmdly::Size getWindowSize() const override { return {.cols = cols, .rows = rows}; }
 
         [[nodiscard]] std::string output() const {
             std::string text;

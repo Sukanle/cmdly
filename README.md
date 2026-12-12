@@ -20,7 +20,7 @@ Cmdly is a C++ library for building interactive command-line editors, reminiscen
 - Configurable prompt, input text, and cursor styles.
 - Key-pressed, line-changed, and line-entered callbacks.
 - Automatic non-interactive input handling without raw mode, ANSI prompts, or terminal editing.
-- Explicit line-read results for accepted input, interruption, and EOF.
+- Explicit line-read results for accepted input, interruption, and EOF, returned as `std::expected`.
 
 ## Requirements
 
@@ -141,10 +141,14 @@ int main() {
 
     for (;;) {
         auto line = terminal->readLine("console> ");
-        if (terminal->endOfInput() && line.empty()) break;
+        if (!line) {
+            std::println(std::cerr, "readLine failed: {}", line.error().what());
+            break;
+        }
+        if (terminal->endOfInput() && line->empty()) break;
 
-        std::println("line={}", line);
-        if (line == "exit") {
+        std::println("line={}", *line);
+        if (*line == "exit") {
             std::println("bye!");
             break;
         }
@@ -283,15 +287,21 @@ The built-in static provider contains command names, not argument values: `sta<T
 
 ```cpp
 auto history = std::make_shared<skl::cmdly::FileHistory>(".cmdly_history", 500);
-history->load();
+if (const auto loaded = history->load(); !loaded) {
+    std::println(std::cerr, "history: {}", loaded.error().what());
+}
 
 auto terminal = std::make_unique<skl::cmdly::Terminal>(
     std::make_shared<skl::cmdly::StandardIO>(), history);
-terminal->run("console> ");
-history->save();
+if (const auto result = terminal->run("console> "); !result) {
+    std::println(std::cerr, "terminal: {}", result.error().what());
+}
+if (const auto saved = history->save(); !saved) {
+    std::println(std::cerr, "history: {}", saved.error().what());
+}
 ```
 
-`FileHistory::load()` accepts a missing file on first use. Read/write errors raise `skl::cmdly::IOError`. Saving writes a temporary file in the same directory, synchronizes it, and renames it over the destination so a failed write cannot truncate existing history.
+`FileHistory::load()` accepts a missing file on first use. `load()` and `save()` report failures as `std::expected<void, skl::cmdly::IOError>` instead of throwing; the error carries both `what()` and a `std::error_code`. Saving writes a temporary file in the same directory, synchronizes it, and renames it over the destination so a failed write cannot truncate existing history.
 
 ## Pipes and redirected input
 
@@ -324,14 +334,14 @@ Print banners only when `io->isInteractive()` is true.
 | `skl.cmdly:key_decoder`   | `KeyDecoder` (escape sequences, UTF-8, bracketed paste)                        |
 | `skl.cmdly:style`         | `Color`, `RgbColor`, `TextStyle`, `CursorStyle`                                |
 | `skl.cmdly:highlighter`   | `HighlightSpan`, `Highlighter`, `highlighters::none/python/bash`               |
-| `skl.cmdly:io`            | `IO`, `StandardIO`, `DummyIO`                                                  |
+| `skl.cmdly:io`            | `IO`, `StandardIO`, `DummyIO`, `Size`                                          |
 | `skl.cmdly:line_renderer` | `LineRenderer`                                                                 |
 | `skl.cmdly:line`          | `Line`                                                                         |
 | `skl.cmdly:cursor`        | `Cursor`                                                                       |
 | `skl.cmdly:listener`      | `Listener`, `KeyPressedListener`, `LineChangedListener`, `LineEnteredListener` |
 | `skl.cmdly:history`       | `History`, `MemoryHistory`, `FileHistory`                                      |
 | `skl.cmdly:completion`    | `Completion`                                                                   |
-| `skl.cmdly:terminal`      | `Terminal`                                                                     |
+| `skl.cmdly:terminal`      | `Terminal`, `ReadLineResult`                                                   |
 
 ## License
 

@@ -22,7 +22,7 @@ UTest scroll_cursor{
         io->keys = {skl::cmdly::Key('a'), skl::cmdly::Key::ArrowLeft, skl::cmdly::Key('x'), skl::cmdly::Key::Enter};
         skl::cmdly::Terminal terminal(io);
 
-        auto line = terminal.readLine("prompt> ");
+        auto line = terminal.readLine("prompt> ").value();
 
         expect(eq(line, "xa"));
     }};
@@ -35,7 +35,7 @@ UTest completion_single{
         completion->insert("help");
         skl::cmdly::Terminal terminal(io, std::make_shared<skl::cmdly::MemoryHistory>(), completion);
 
-        auto line = terminal.readLine("prompt> ");
+        auto line = terminal.readLine("prompt> ").value();
 
         expect(eq(line, "help "));
     }};

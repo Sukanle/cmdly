@@ -86,7 +86,9 @@ int main() {
         return LineChangedListener::Status::OK;
     });
 
-    terminal->run("console> ");
+    if (const auto result = terminal->run("console> "); !result) {
+        std::println(std::cerr, "run failed: {}", result.error().what());
+    }
     terminal->resetStyle();
 
     return 0;

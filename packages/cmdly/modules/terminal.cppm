@@ -15,6 +15,7 @@ import :cursor;
 import :listener;
 import :history;
 import :completion;
+import :exception;
 import :io;
 
 export namespace skl::cmdly {
@@ -27,10 +28,7 @@ public:
         ENDOFILE,
     };
 
-    struct Size {
-        std::size_t cols;
-        std::size_t rows;
-    }; /* End of struct Size */
+    using Size = skl::cmdly::Size;
 
     struct ReadLineResult {
         ReadLineStatus status;
@@ -68,9 +66,14 @@ public:
     [[nodiscard]] bool autosuggestionsEnabled() const { return _autosuggestions_enabled; }
     void setHighlighter(Highlighter highlighter) { _highlighter = std::move(highlighter); }
 
-    void run(const std::string &prompt);
-    std::string readLine(const std::string &prompt);
-    ReadLineResult readLineWithStatus(const std::string &prompt);
+    /// Runs the editor until EOF or a listener returns BREAK.
+    [[nodiscard]] std::expected<void, IOError> run(const std::string &prompt);
+
+    /// Reads one line; errors are reported instead of thrown.
+    [[nodiscard]] std::expected<std::string, IOError> readLine(const std::string &prompt);
+
+    /// Reads one line and reports whether it was accepted, interrupted or EOF.
+    [[nodiscard]] std::expected<ReadLineResult, IOError> readLineWithStatus(const std::string &prompt);
     [[nodiscard]] bool endOfInput() const { return _input_eof; }
     void writeText(const std::string &text, const TextStyle &text_style = TextStyle::Default) const;
 
@@ -99,6 +102,7 @@ protected:
     void registerDefaultKeyListeners();
     void registerDefaultLineEnteredListeners();
 
+    ReadLineResult readLineWithStatusImpl(const std::string &prompt);
     KeyPressedListener::Status handleKeyPressed(const Key &key, Line &line, Cursor &cursor);
     LineChangedListener::Status handleLineChanged(const std::string &content, Line &line, Cursor &cursor);
     LineEnteredListener::Status handleLineEntered(const std::string &content);

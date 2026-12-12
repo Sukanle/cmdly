@@ -84,7 +84,7 @@ public:
     [[nodiscard]] bool isSpecial() const { return special_; }
 
     [[nodiscard]] bool isPrintable() const {
-        return !special_ && (!text_.empty() || std::isprint(static_cast<unsigned char>(code_)));
+        return !special_ && (!text_.empty() || isprint(static_cast<unsigned char>(code_)));
     }
 
     [[nodiscard]] std::string str() const {
@@ -99,22 +99,20 @@ public:
         if (special_) {
             text += "sequence=\"";
             for (const char c : sequence_) {
-                if (std::isprint(static_cast<unsigned char>(c))) {
+                if (isprint(static_cast<unsigned char>(c)))
                     text += c;
-                } else if (c == '\033') {
+                else if (c == '\033')
                     text += '^';
-                } else {
+                else
                     std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(c));
-                }
             }
             text += '"';
         } else {
             text += "code=\"";
-            if (std::isprint(static_cast<unsigned char>(code_))) {
+            if (isprint(static_cast<unsigned char>(code_)))
                 text += code_;
-            } else {
+            else
                 std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(code_));
-            }
             text += '"';
         }
         text += '>';

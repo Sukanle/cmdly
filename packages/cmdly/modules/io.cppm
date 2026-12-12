@@ -69,10 +69,23 @@ export namespace skl::cmdly {
  *
  * `IOError` derives from `CmdlyError`, which exposes both
  * `std::error_code code()` and the human-readable `what()`. `code()` is the
- * machine-readable identity; `what()` is for logs and terminal output. Both
- * exceptions may cross `Terminal::readLine()` / `writeText()` and are meant to
- * be handled at the application boundary.
+ * machine-readable identity; `what()` is for logs and terminal output.
+ *
+ * Low-level `write()` is the only throwing entry point; the terminal's
+ * `readLine()`, `readLineWithStatus()` and `run()` catch it and return
+ * `std::expected<..., IOError>` instead.
  */
+/**
+ * The size of the terminal window in character cells.
+ *
+ * Values are always usable: an implementation that cannot ask the kernel
+ * returns its fallback rather than zeros.
+ */
+struct Size {
+    size_t cols;
+    size_t rows;
+}; /* End of struct Size */
+
 class IO {
 public:
     virtual ~IO() = default;
@@ -82,13 +95,15 @@ public:
     virtual Key getKey() = 0;
     virtual char getChar() = 0;
     virtual void write(const std::string &data) const = 0;
-    virtual void getWindowSize(std::size_t *cols, std::size_t *rows) const = 0;
+
+    /// Returns the window size; implementations fall back to a usable value.
+    [[nodiscard]] virtual Size getWindowSize() const = 0;
 
     /**
      * Writes one formatted message.
      *
      * Equivalent to `write(std::format(format, args...))`, so the format string
-     * is checked at compile time and any type with a fmt formatter can be
+     * is checked at compile time and any type with a std::formatter can be
      * written directly:
      *
      *   io.print("{} {} at {:03}", key, style, row);
@@ -131,9 +146,7 @@ public:
 
     void beginSession() override {
         if (!isInteractive()) return;
-        if (session_depth_++ != 0) {
-            return;
-        }
+        if (session_depth_++ != 0) return;
         try {
             enableRawMode();
             raw_enabled_ = true;
@@ -141,31 +154,27 @@ public:
         } catch (...) {
             const bool restored = restoreTerminal();
             --session_depth_;
-            if (!restored) {
-                // Record or report terminal restoration failure.
-            }
+            // if (!restored) {
+            //     // Record or report terminal restoration failure.
+            // }
             throw;
         }
     }
 
     void endSession() noexcept override {
-        if (session_depth_ == 0) {
-            return;
-        }
+        if (session_depth_ == 0) return;
         if (--session_depth_ == 0 && raw_enabled_) {
             const bool restored = restoreTerminal();
-            if (!restored) {
-                // Record or report terminal restoration failure.
-            }
+            // if (!restored) {
+            //     // Record or report terminal restoration failure.
+            // }
         }
     }
 
     Key getKey() override {
         SessionGuard guard(*this);
-        for (;;) {
-            if (decoder_.hasKey()) {
-                return decoder_.nextKey();
-            }
+        while (true) {
+            if (decoder_.hasKey()) return decoder_.nextKey();
             unsigned char byte = 0;
             const auto result =
                 readByte(byte, decoder_.pasting() ? -1 : (decoder_.pending() ? escape_timeout_ms_ : -1));
@@ -187,24 +196,22 @@ public:
         return readByte(value, -1) == ReadResult::BYTE ? static_cast<char>(value) : static_cast<char>(-1);
     }
 
-    void getWindowSize(std::size_t *cols, std::size_t *rows) const override {
+    [[nodiscard]] Size getWindowSize() const override {
+        size_t cols = 0;
+        size_t rows = 0;
 #ifdef _WIN32
         CONSOLE_SCREEN_BUFFER_INFO info = {};
         if (::GetConsoleScreenBufferInfo(::GetStdHandle(STD_OUTPUT_HANDLE), &info)) {
-            *cols = static_cast<std::size_t>(info.srWindow.Right - info.srWindow.Left + 1);
-            *rows = static_cast<std::size_t>(info.srWindow.Bottom - info.srWindow.Top + 1);
-        } else {
-            *cols = 0;
-            *rows = 0;
+            cols = static_cast<size_t>(info.srWindow.Right - info.srWindow.Left + 1);
+            rows = static_cast<size_t>(info.srWindow.Bottom - info.srWindow.Top + 1);
         }
 #else
         struct winsize ws = {};
         (void)::ioctl(input_fd_, TIOCGWINSZ, &ws);
-        *cols = ws.ws_col;
-        *rows = ws.ws_row;
+        cols = ws.ws_col;
+        rows = ws.ws_row;
 #endif
-        *cols = *cols > 1 ? *cols : 160;
-        *rows = *rows > 1 ? *rows : 24;
+        return {.cols = cols > 1 ? cols : 160, .rows = rows > 1 ? rows : 24};
     }
 
     void write(const std::string &data) const override {
@@ -246,17 +253,13 @@ private:
     // object, because the Terminal writes styles outside an editing session.
     void enableVirtualTerminalOutput() {
         HANDLE handle = ::GetStdHandle(STD_OUTPUT_HANDLE);
-        if (!::GetConsoleMode(handle, &original_output_mode_)) {
-            return;
-        }
+        if (!::GetConsoleMode(handle, &original_output_mode_)) return;
         output_mode_saved_ = true;
         ::SetConsoleMode(handle, original_output_mode_ | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
     }
 
     void restoreVirtualTerminalOutput() const {
-        if (output_mode_saved_) {
-            ::SetConsoleMode(::GetStdHandle(STD_OUTPUT_HANDLE), original_output_mode_);
-        }
+        if (output_mode_saved_) ::SetConsoleMode(::GetStdHandle(STD_OUTPUT_HANDLE), original_output_mode_);
     }
 
     // Raw mode equivalent: no echo, no line buffering, no Ctrl+C translation,
@@ -285,9 +288,8 @@ private:
         HANDLE handle = ::GetStdHandle(STD_INPUT_HANDLE);
         if (timeout_ms >= 0) {
             const DWORD state = ::WaitForSingleObject(handle, static_cast<DWORD>(timeout_ms));
-            if (state == WAIT_TIMEOUT) {
-                return ReadResult::Timeout;
-            }
+            if (state == WAIT_TIMEOUT) return ReadResult::Timeout;
+
             if (state == WAIT_FAILED) {
                 throw IOError(systemError(), "could not wait for console input");
             }
@@ -301,16 +303,15 @@ private:
         return ReadResult::Byte;
     }
 
-    bool safeWrite(const char *data, const std::size_t size) const noexcept {
+    bool safeWrite(const char *data, const size_t size) const noexcept {
         HANDLE handle = ::GetStdHandle(STD_OUTPUT_HANDLE);
-        std::size_t written = 0;
+        size_t written = 0;
         while (written < size) {
             DWORD count = 0;
-            if (!::WriteFile(handle, data + written, static_cast<DWORD>(size - written), &count, nullptr)
-                || count == 0) {
+            if (!::WriteFile(handle, data + written, static_cast<DWORD>(size - written), &count, nullptr) || count == 0)
                 return false;
-            }
-            written += static_cast<std::size_t>(count);
+
+            written += static_cast<size_t>(count);
         }
         return true;
     }
@@ -351,40 +352,31 @@ private:
         for (;;) {
             struct pollfd pfd = {.fd = input_fd_, .events = POLLIN, .revents = 0};
             const int ready = ::poll(&pfd, 1, timeout_ms);
-            if (ready == 0) {
-                return ReadResult::TIMEOUT;
-            }
+            if (ready == 0) return ReadResult::TIMEOUT;
+
             if (ready < 0) {
-                if (errno == EINTR) {
-                    continue;
-                }
+                if (errno == EINTR) continue;
                 throw IOError(systemError(), "could not poll terminal input");
             }
             const auto count = ::read(input_fd_, &value, 1);
-            if (count == 1) {
-                return ReadResult::BYTE;
-            }
-            if (count == 0) {
-                return ReadResult::ENDOFFILE;
-            }
-            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) {
-                continue;
-            }
+            if (count == 1) return ReadResult::BYTE;
+
+            if (count == 0) return ReadResult::ENDOFFILE;
+
+            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+
             throw IOError(systemError(), "could not read terminal input");
         }
     }
 
-    bool safeWrite(const char *data, const std::size_t size) const noexcept {
-        std::size_t written = 0;
+    bool safeWrite(const char *data, const size_t size) const noexcept {
+        size_t written = 0;
         while (written < size) {
             const auto count = ::write(output_fd_, data + written, size - written);
-            if (count < 0 && errno == EINTR) {
-                continue;
-            }
-            if (count <= 0) {
-                return false;
-            }
-            written += static_cast<std::size_t>(count);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) return false;
+
+            written += static_cast<size_t>(count);
         }
         return true;
     }
@@ -417,6 +409,8 @@ public:
     char getChar() override { return 'a'; }
 
     void write(const std::string &) const override {}
+
+    [[nodiscard]] Size getWindowSize() const override { return {.cols = 160, .rows = 24}; }
 }; /* End of class DummyIO */
 
 }   // namespace skl::cmdly

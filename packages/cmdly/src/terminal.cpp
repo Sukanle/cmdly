@@ -82,21 +82,38 @@ void Terminal::resetStyle() {
     setCursorStyle(CursorStyle::Default);
 }
 
-void Terminal::run(const std::string &prompt) {
-    while (true) {
-        auto result = readLineWithStatus(prompt);
-        if (result.status == ReadLineStatus::ENDOFILE) break;
-        if (result.status == ReadLineStatus::INTERRUPTED) continue;
-        auto content = string::trim(result.text);
-        const auto cmd_status = handleLineEntered(content);
-        if (cmd_status == LineEnteredListener::Status::CONTINUE) continue;
-        if (cmd_status == LineEnteredListener::Status::BREAK) break;
+std::expected<void, IOError> Terminal::run(const std::string &prompt) {
+    try {
+        while (true) {
+            auto result = readLineWithStatusImpl(prompt);
+            if (result.status == ReadLineStatus::ENDOFILE) break;
+            if (result.status == ReadLineStatus::INTERRUPTED) continue;
+            auto content = string::trim(result.text);
+            const auto cmd_status = handleLineEntered(content);
+            if (cmd_status == LineEnteredListener::Status::CONTINUE) continue;
+            if (cmd_status == LineEnteredListener::Status::BREAK) break;
+        }
+    } catch (const IOError &error) {
+        return std::unexpected(error);
+    }
+    return {};
+}
+
+std::expected<std::string, IOError> Terminal::readLine(const std::string &prompt) {
+    auto result = readLineWithStatus(prompt);
+    if (!result) return std::unexpected(result.error());
+    return result->text;
+}
+
+std::expected<Terminal::ReadLineResult, IOError> Terminal::readLineWithStatus(const std::string &prompt) {
+    try {
+        return readLineWithStatusImpl(prompt);
+    } catch (const IOError &error) {
+        return std::unexpected(error);
     }
 }
 
-std::string Terminal::readLine(const std::string &prompt) { return readLineWithStatus(prompt).text; }
-
-Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt) {
+Terminal::ReadLineResult Terminal::readLineWithStatusImpl(const std::string &prompt) {
     if (!_io->isInteractive()) {
         if (_input_eof) return {ReadLineStatus::ENDOFILE, ""};
         std::string content;
@@ -339,11 +356,7 @@ void Terminal::yankText(const Cursor &cursor) {
     if (!_kill_buffer.empty()) cursor.putText(_kill_buffer);
 }
 
-Terminal::Size Terminal::getSize() const {
-    Terminal::Size terminal_size{};
-    _io->getWindowSize(&terminal_size.cols, &terminal_size.rows);
-    return terminal_size;
-}
+Terminal::Size Terminal::getSize() const { return _io->getWindowSize(); }
 
 void Terminal::registerDefaultKeyListeners() {
     onKeyPressed(Key::Enter, [](const Key &, Line &, const Cursor &cursor, const Terminal &terminal) {
