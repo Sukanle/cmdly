@@ -28,7 +28,7 @@ bool decode(const std::string &text, size_t offset, uint32_t &codepoint, size_t 
     for (size_t i = 1; i < length; ++i) {
         const auto byte = static_cast<unsigned char>(text[offset + i]);
         if ((byte & 0XC0) != 0X80) return false;
-        codepoint = (codepoint << 6) | (byte & 0x3f);
+        codepoint = (codepoint << 6) | (byte & 0X3F);
     }
     if ((length == 2 && codepoint < 0X80)
         || (length == 3 && codepoint < 0X800)

@@ -22,7 +22,7 @@ UTest plain_text{"writeText writes unstyled text verbatim", [] {
 
                      terminal.writeText("some text");
 
-                     expect(eq(io->writes.size(), 1u));
+                     expect(eq(io->writes.size(), 1U));
                      expect(eq(io->writes.front(), "some text"));
                  }};
 
@@ -32,7 +32,7 @@ UTest code_sequence{"writeText writes a key sequence", [] {
 
                         terminal.writeText(skl::cmdly::Key::ArrowRight.str());
 
-                        expect(eq(io->writes.size(), 1u));
+                        expect(eq(io->writes.size(), 1U));
                         expect(eq(io->writes.front(), "\033[C"));
                     }};
 
@@ -43,7 +43,7 @@ UTest styled_text{"writeText wraps styled text in escape sequences", [] {
                       terminal.writeText("some text", skl::cmdly::TextStyle(skl::cmdly::Color::Red));
 
                       // The style, the text and the terminator are one formatted write.
-                      expect(fatal(eq(io->writes.size(), 1u)));
+                      expect(fatal(eq(io->writes.size(), 1U)));
                       expect(eq(io->writes.front(), "\033[38;5;1msome text\033[m"));
                   }};
 
@@ -55,6 +55,6 @@ UTest size{"getSize asks the IO for the window size", [] {
 
                auto size = terminal.getSize();
 
-               expect(eq(size.cols, 80u));
-               expect(eq(size.rows, 25u));
+               expect(eq(size.cols, 80U));
+               expect(eq(size.rows, 25U));
            }};

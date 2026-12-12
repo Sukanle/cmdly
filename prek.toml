@@ -71,6 +71,6 @@ id = "clang-format"
 name = "clang-format"
 entry = "clang-format -i"
 language = "system"
-types_or = ["c", "c++"]
+types = ["c", "c++"]
 priority = 10
 require_serial = true

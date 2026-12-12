@@ -23,7 +23,7 @@ UTest io_print_formats{"IO::print writes the formatted message", [] {
 
                            io->print("{} + {} = {}", 1, 2, 3);
 
-                           expect(fatal(eq(io->writes.size(), 1u)));
+                           expect(fatal(eq(io->writes.size(), 1U)));
                            expect(eq(io->writes.front(), "1 + 2 = 3"));
                        }};
 
@@ -33,7 +33,7 @@ UTest io_print_accepts_formatters{"IO::print writes types that have a std format
                                       io->print("{}", Key::Enter);
                                       io->print("{}", TextStyle(Color::Red));
 
-                                      expect(fatal(eq(io->writes.size(), 2u)));
+                                      expect(fatal(eq(io->writes.size(), 2U)));
                                       expect(eq(io->writes[0], Key::Enter.str()));
                                       expect(eq(io->writes[1], TextStyle(Color::Red).str()));
                                   }};

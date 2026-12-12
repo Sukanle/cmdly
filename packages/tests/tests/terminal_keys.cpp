@@ -46,7 +46,7 @@ UTest search_completion{"search finds words with a common prefix", [] {
 
                             auto result = completion.search("hel");
 
-                            expect(eq(result->size(), 2u));
+                            expect(eq(result->size(), 2U));
                             expect(eq(result->longest_common_prefix, "hel"));
                         }};
 

@@ -38,13 +38,13 @@ std::filesystem::path make_temp_directory() {
 
 UTest empty_history{"a new history is empty", [] {
                         skl::cmdly::MemoryHistory history;
-                        expect(eq(history.length(), 0u));
+                        expect(eq(history.length(), 0U));
                     }};
 
 UTest insert_history{"insert stores a line", [] {
                          skl::cmdly::MemoryHistory history;
                          history.insert("test");
-                         expect(eq(history.length(), 1u));
+                         expect(eq(history.length(), 1U));
                          expect(eq(history.next(), "test"));
                      }};
 
@@ -53,7 +53,7 @@ UTest walk_history{"next and prev walk the stored lines", [] {
                        history.insert("test1");
                        history.insert("test2");
                        history.insert("test3");
-                       expect(eq(history.length(), 3u));
+                       expect(eq(history.length(), 3U));
                        expect(eq(history.next(), "test3"));
                        expect(eq(history.next(), "test2"));
                        expect(eq(history.next(), "test1"));
@@ -68,7 +68,7 @@ UTest rewind_history{"rewind starts at the newest line again", [] {
                          history.insert("test1");
                          history.insert("test2");
                          history.insert("test3");
-                         expect(eq(history.length(), 3u));
+                         expect(eq(history.length(), 3U));
                          expect(eq(history.next(), "test3"));
                          expect(eq(history.next(), "test2"));
                          expect(eq(history.next(), "test1"));
@@ -83,7 +83,7 @@ UTest duplicate_history{"insert moves a repeated line to the front", [] {
                             history.insert("one");
                             history.insert("two");
                             history.insert("one");
-                            expect(eq(history.length(), 2u));
+                            expect(eq(history.length(), 2U));
                             expect(eq(history.next(), "one"));
                             expect(eq(history.next(), "two"));
                         }};
@@ -101,7 +101,7 @@ UTest file_history_round_trip{"FileHistory saves and loads lines", [] {
 
                                   skl::cmdly::FileHistory loaded(file);
                                   expect(loaded.load().has_value());
-                                  expect(fatal(eq(loaded.length(), 2u)));
+                                  expect(fatal(eq(loaded.length(), 2U)));
                                   expect(eq(loaded.next(), "second"));
                                   expect(eq(loaded.next(), "first"));
 
