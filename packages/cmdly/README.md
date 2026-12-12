@@ -13,45 +13,39 @@ import skl.cmdly;
 
 The umbrella module re-exports every partition:
 
-| Partition | Contents |
-|---|---|
-| `skl.cmdly:exception` | `CmdlyError`, `IOError`, `CursorError` |
-| `skl.cmdly:formatter` | `StringLikeFormatter` for fmt |
-| `skl.cmdly:string` | small string helpers (`format`, `replace`, `trim`) |
-| `skl.cmdly:utf8` | UTF-8 decoding, cluster and display-width helpers |
-| `skl.cmdly:key` | `Key` and the built-in key constants |
-| `skl.cmdly:key_decoder` | `KeyDecoder` (escape sequences, UTF-8, bracketed paste) |
-| `skl.cmdly:style` | `Color`, `RgbColor`, `TextStyle`, `CursorStyle` |
-| `skl.cmdly:highlighter` | `HighlightSpan`, `Highlighter`, `highlighters::none/python/bash` |
-| `skl.cmdly:io` | `IO`, `StandardIO`, `DummyIO` |
-| `skl.cmdly:line_renderer` | `LineRenderer` |
-| `skl.cmdly:line` | `Line` |
-| `skl.cmdly:cursor` | `Cursor` |
-| `skl.cmdly:listener` | `Listener`, `KeyPressedListener`, `LineChangedListener`, `LineEnteredListener` |
-| `skl.cmdly:history` | `History`, `MemoryHistory`, `FileHistory` |
-| `skl.cmdly:completion` | `Completion` |
-| `skl.cmdly:terminal` | `Terminal` |
+| Partition                 | Contents                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `skl.cmdly:exception`     | `CmdlyError`, `IOError`, `CursorError`                                         |
+| `skl.cmdly:formatter`     | `StringLikeFormatter` for fmt                                                  |
+| `skl.cmdly:string`        | small string helpers (`format`, `replace`, `trim`)                             |
+| `skl.cmdly:utf8`          | UTF-8 decoding, cluster and display-width helpers                              |
+| `skl.cmdly:key`           | `Key` and the built-in key constants                                           |
+| `skl.cmdly:key_decoder`   | `KeyDecoder` (escape sequences, UTF-8, bracketed paste)                        |
+| `skl.cmdly:style`         | `Color`, `RgbColor`, `TextStyle`, `CursorStyle`                                |
+| `skl.cmdly:highlighter`   | `HighlightSpan`, `Highlighter`, `highlighters::none/python/bash`               |
+| `skl.cmdly:io`            | `IO`, `StandardIO`, `DummyIO`                                                  |
+| `skl.cmdly:line_renderer` | `LineRenderer`                                                                 |
+| `skl.cmdly:line`          | `Line`                                                                         |
+| `skl.cmdly:cursor`        | `Cursor`                                                                       |
+| `skl.cmdly:listener`      | `Listener`, `KeyPressedListener`, `LineChangedListener`, `LineEnteredListener` |
+| `skl.cmdly:history`       | `History`, `MemoryHistory`, `FileHistory`                                      |
+| `skl.cmdly:completion`    | `Completion`                                                                   |
+| `skl.cmdly:terminal`      | `Terminal`                                                                     |
 
-`modules/` holds the interfaces and `src/` the implementation units of module
-`skl.cmdly`; the test suite is the separate workspace member `cmdly.tests`.
+`modules/` holds the interfaces and `src/` the implementation units of module `skl.cmdly`; the test suite is the separate workspace member `cmdly.tests`.
 
 ## Error policy
 
 `skl.cmdly:io` documents the full policy; the short version:
 
-| Situation | Signalling |
-|---|---|
-| EOF or failed `read(2)` in `getKey()` | `Key::EndOfFile` |
-| EOF or failed `read(2)` in `getChar()` | `static_cast<char>(-1)` |
-| `write(2)` fails | `IOError` carrying the `errno` in `std::error_code` |
-| window size unavailable | implementation fallback (`StandardIO`: 160x24) |
-| history file cannot be read or replaced | `IOError` |
+| Situation                               | Signalling                                          |
+| --------------------------------------- | --------------------------------------------------- |
+| EOF or failed `read(2)` in `getKey()`   | `Key::EndOfFile`                                    |
+| EOF or failed `read(2)` in `getChar()`  | `static_cast<char>(-1)`                             |
+| `write(2)` fails                        | `IOError` carrying the `errno` in `std::error_code` |
+| window size unavailable                 | implementation fallback (`StandardIO`: 160x24)      |
+| history file cannot be read or replaced | `IOError`                                           |
 
-The renderer never queries the cursor position, so a terminal that does not
-answer DSR queries still works: `LineRenderer` tracks the rows it drew and
-moves relatively.
+The renderer never queries the cursor position, so a terminal that does not answer DSR queries still works: `LineRenderer` tracks the rows it drew and moves relatively.
 
-All `skl.cmdly` exceptions derive from `CmdlyError`, which exposes both
-`std::error_code code()` and `what()`: `code()` is machine-readable, `what()`
-is for logs and terminal output. Handle the exceptions at the application
-boundary, for example around `Terminal::readLine()`.
+All `skl.cmdly` exceptions derive from `CmdlyError`, which exposes both `std::error_code code()` and `what()`: `code()` is machine-readable, `what()` is for logs and terminal output. Handle the exceptions at the application boundary, for example around `Terminal::readLine()`.

@@ -1,9 +1,5 @@
 [workspace]
-members = [
-  "packages/cmdly",
-  "packages/examples",
-  "packages/tests",
-]
+members = ["packages/cmdly", "packages/examples", "packages/tests"]
 
 [build]
 compile_commands = "compile_commands.json"

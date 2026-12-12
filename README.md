@@ -2,11 +2,11 @@
 
 Cmdly is a C++ library for building interactive command-line editors, reminiscent of popular tools like bash's readline or zsh's zle. It targets POSIX terminals (Linux, macOS and similar systems) and can also read commands from pipes and redirected files. It is distributed as a C++23 module and built with [mcpp](https://github.com/mcpp-community/mcpp).
 
-* `Commercial-Ready`: Cmdly is open-source and free for use in commercial projects, making it an ideal choice for both personal and business applications.
+- `Commercial-Ready`: Cmdly is open-source and free for use in commercial projects, making it an ideal choice for both personal and business applications.
 
-* `Easy Integration`: Integration with existing projects is easy: import the `skl.cmdly` module in a C++23 module project and add `cmdly.cmdly` as a dependency.
+- `Easy Integration`: Integration with existing projects is easy: import the `skl.cmdly` module in a C++23 module project and add `cmdly.cmdly` as a dependency.
 
-* `Simple API`: Cmdly exposes a robust API that helps developers to create and customize interfaces with ease, while command parsing and execution stay in the host application.
+- `Simple API`: Cmdly exposes a robust API that helps developers to create and customize interfaces with ease, while command parsing and execution stay in the host application.
 
 ## Features
 
@@ -24,12 +24,12 @@ Cmdly is a C++ library for building interactive command-line editors, reminiscen
 
 ## Requirements
 
-| | |
-|---|---|
-| C++ standard | C++23 with modules |
+|                 |                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| C++ standard    | C++23 with modules                                                                                                |
 | Package manager | [mcpp](https://github.com/mcpp-community/mcpp) (installed through [xlings](https://github.com/openxlings/xlings)) |
-| Compiler | the mcpp toolchain (GCC 14+ or Clang 18+ modules support) |
-| Platform | Linux/POSIX (the line editor uses `termios`, `poll` and POSIX IO) |
+| Compiler        | the mcpp toolchain (GCC 14+ or Clang 18+ modules support)                                                         |
+| Platform        | Linux/POSIX (the line editor uses `termios`, `poll` and POSIX IO)                                                 |
 
 ## Layout
 
@@ -50,10 +50,10 @@ cmdly/
 
 ## Dependencies
 
-| Package | Version | Required | Used for |
-|---|---|---|---|
-| [`fmtlib.fmt`](https://fmt.dev) | `12.2.1` | yes | string formatting and the `fmt` module |
-| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | tests only | test cases |
+| Package                                                     | Version  | Required   | Used for                               |
+| ----------------------------------------------------------- | -------- | ---------- | -------------------------------------- |
+| [`fmtlib.fmt`](https://fmt.dev)                             | `12.2.1` | yes        | string formatting and the `fmt` module |
+| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | tests only | test cases                             |
 
 Both are resolved by mcpp; there is no CMake, vcpkg or system package step.
 
@@ -206,26 +206,26 @@ The complete programs are in `packages/examples/`.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Left` / `Right` | Move by one character cluster |
-| `Home` / `End` | Move to the beginning / end of the line |
-| `Ctrl+A` / `Ctrl+E` | Move to the beginning / end of the line |
-| `Ctrl+B` / `Ctrl+F` | Move backward / forward by one character cluster |
-| `Alt+B` / `Alt+F` | Move backward / forward by one word |
-| `Backspace` / `Delete` | Delete the previous / next character cluster |
-| `Ctrl+W` | Kill the previous word |
-| `Alt+D` | Kill the next word |
-| `Ctrl+U` / `Ctrl+K` | Kill from the cursor to the beginning / end of the line |
-| `Ctrl+Y` | Yank (restore) the most recently killed text |
-| `Ctrl+L` | Clear the screen and redraw the input line |
-| `Up` / `Down` | Navigate command history |
-| `Ctrl+R` | Incremental reverse history search |
-| `Right` / `End` at line end | Accept a visible history suggestion |
-| `Tab` | Complete a command name |
-| `Enter` | Accept the current line |
-| `Ctrl+C` | Cancel the current line without adding it to history |
-| `Ctrl+D` | Signal EOF on an empty line; otherwise delete the next character |
+| Shortcut                    | Action                                                           |
+| --------------------------- | ---------------------------------------------------------------- |
+| `Left` / `Right`            | Move by one character cluster                                    |
+| `Home` / `End`              | Move to the beginning / end of the line                          |
+| `Ctrl+A` / `Ctrl+E`         | Move to the beginning / end of the line                          |
+| `Ctrl+B` / `Ctrl+F`         | Move backward / forward by one character cluster                 |
+| `Alt+B` / `Alt+F`           | Move backward / forward by one word                              |
+| `Backspace` / `Delete`      | Delete the previous / next character cluster                     |
+| `Ctrl+W`                    | Kill the previous word                                           |
+| `Alt+D`                     | Kill the next word                                               |
+| `Ctrl+U` / `Ctrl+K`         | Kill from the cursor to the beginning / end of the line          |
+| `Ctrl+Y`                    | Yank (restore) the most recently killed text                     |
+| `Ctrl+L`                    | Clear the screen and redraw the input line                       |
+| `Up` / `Down`               | Navigate command history                                         |
+| `Ctrl+R`                    | Incremental reverse history search                               |
+| `Right` / `End` at line end | Accept a visible history suggestion                              |
+| `Tab`                       | Complete a command name                                          |
+| `Enter`                     | Accept the current line                                          |
+| `Ctrl+C`                    | Cancel the current line without adding it to history             |
+| `Ctrl+D`                    | Signal EOF on an empty line; otherwise delete the next character |
 
 Consecutive kill commands accumulate their deleted text for `Ctrl+Y`. Word navigation treats ASCII letters, digits, underscores, and non-ASCII characters as word characters; punctuation acts as a separator.
 
@@ -309,29 +309,27 @@ Print banners only when `io->isInteractive()` is true.
 
 ## Module partitions
 
-| Partition | Contents |
-|---|---|
-| `skl.cmdly:exception` | `CmdlyError`, `IOError`, `CursorError` with `std::error_code` |
-| `skl.cmdly:formatter` | `StringLikeFormatter` for fmt |
-| `skl.cmdly:string` | small string helpers (`format`, `replace`, `trim`) |
-| `skl.cmdly:utf8` | UTF-8 decoding, cluster and display-width helpers |
-| `skl.cmdly:key` | `Key` and the built-in key constants |
-| `skl.cmdly:key_decoder` | `KeyDecoder` (escape sequences, UTF-8, bracketed paste) |
-| `skl.cmdly:style` | `Color`, `RgbColor`, `TextStyle`, `CursorStyle` |
-| `skl.cmdly:highlighter` | `HighlightSpan`, `Highlighter`, `highlighters::none/python/bash` |
-| `skl.cmdly:io` | `IO`, `StandardIO`, `DummyIO` |
-| `skl.cmdly:line_renderer` | `LineRenderer` |
-| `skl.cmdly:line` | `Line` |
-| `skl.cmdly:cursor` | `Cursor` |
-| `skl.cmdly:listener` | `Listener`, `KeyPressedListener`, `LineChangedListener`, `LineEnteredListener` |
-| `skl.cmdly:history` | `History`, `MemoryHistory`, `FileHistory` |
-| `skl.cmdly:completion` | `Completion` |
-| `skl.cmdly:terminal` | `Terminal` |
+| Partition                 | Contents                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `skl.cmdly:exception`     | `CmdlyError`, `IOError`, `CursorError` with `std::error_code`                  |
+| `skl.cmdly:formatter`     | `StringLikeFormatter` for fmt                                                  |
+| `skl.cmdly:string`        | small string helpers (`format`, `replace`, `trim`)                             |
+| `skl.cmdly:utf8`          | UTF-8 decoding, cluster and display-width helpers                              |
+| `skl.cmdly:key`           | `Key` and the built-in key constants                                           |
+| `skl.cmdly:key_decoder`   | `KeyDecoder` (escape sequences, UTF-8, bracketed paste)                        |
+| `skl.cmdly:style`         | `Color`, `RgbColor`, `TextStyle`, `CursorStyle`                                |
+| `skl.cmdly:highlighter`   | `HighlightSpan`, `Highlighter`, `highlighters::none/python/bash`               |
+| `skl.cmdly:io`            | `IO`, `StandardIO`, `DummyIO`                                                  |
+| `skl.cmdly:line_renderer` | `LineRenderer`                                                                 |
+| `skl.cmdly:line`          | `Line`                                                                         |
+| `skl.cmdly:cursor`        | `Cursor`                                                                       |
+| `skl.cmdly:listener`      | `Listener`, `KeyPressedListener`, `LineChangedListener`, `LineEnteredListener` |
+| `skl.cmdly:history`       | `History`, `MemoryHistory`, `FileHistory`                                      |
+| `skl.cmdly:completion`    | `Completion`                                                                   |
+| `skl.cmdly:terminal`      | `Terminal`                                                                     |
 
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
 
-This project is a fork of [lpodkalicki/cmdly](https://github.com/lpodkalicki/cmdly).
-Portions of the original code remain under the BSD 3-Clause License
-(see [LICENSE-BSD](LICENSE-BSD)), Copyright (c) 2023, Łukasz Podkalicki.
+This project is a fork of [lpodkalicki/cmdly](https://github.com/lpodkalicki/cmdly). Portions of the original code remain under the BSD 3-Clause License (see [LICENSE-BSD](LICENSE-BSD)), Copyright (c) 2023, Łukasz Podkalicki.

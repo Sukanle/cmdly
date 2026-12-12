@@ -1,11 +1,11 @@
 [package]
-namespace   = "cmdly"
-name        = "cmdly"
-version     = "1.0.0"
+namespace = "cmdly"
+name = "cmdly"
+version = "1.0.0"
 description = "A readline/zle-style C++ line editor with history, completion and key bindings"
-license     = "BSD-3-Clause AND Apache-2.0"
-repo        = "https://github.com/Sukanle/cmdly"
-standard    = "c++23"
+license = "BSD-3-Clause AND Apache-2.0"
+repo = "https://github.com/Sukanle/cmdly"
+standard = "c++23"
 
 [lib]
 path = "modules/cmdly.cppm"

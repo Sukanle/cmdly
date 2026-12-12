@@ -6,11 +6,11 @@
 
 Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 的 readline 或 zsh 的 zle。它支持 POSIX 终端（Linux、macOS 及类似系统），同时也能从管道和重定向文件中读取命令。该库以 C++23 模块的形式分发，并使用 [mcpp](https://github.com/mcpp-community/mcpp) 进行构建。
 
-* `Commercial-Ready`：Cmdly 是开源软件，可在商业项目中免费使用，因此非常适合个人及企业级应用。
+- `Commercial-Ready`：Cmdly 是开源软件，可在商业项目中免费使用，因此非常适合个人及企业级应用。
 
-* `Easy Integration`：与现有项目的集成十分简单：只需在 C++23 模块项目中导入 `skl.cmdly` 模块，并将 `cmdly.cmdly` 添加为依赖项即可。
+- `Easy Integration`：与现有项目的集成十分简单：只需在 C++23 模块项目中导入 `skl.cmdly` 模块，并将 `cmdly.cmdly` 添加为依赖项即可。
 
-* `Simple API`：Cmdly 提供扎实的 API，帮助开发者轻松创建和定制界面，而命令的解析与执行仍由宿主应用（host application）负责。
+- `Simple API`：Cmdly 提供扎实的 API，帮助开发者轻松创建和定制界面，而命令的解析与执行仍由宿主应用（host application）负责。
 
 ## 功能特性
 
@@ -28,12 +28,12 @@ Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 
 
 ## 环境要求
 
-| | |
-|---|---|
-| C++ 标准 | 带模块功能的 C++23 |
+|          |                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------- |
+| C++ 标准 | 带模块功能的 C++23                                                                                         |
 | 包管理器 | [mcpp](https://github.com/mcpp-community/mcpp)（通过 [xlings](https://github.com/openxlings/xlings) 安装） |
-| 编译器 | mcpp 工具链（支持 GCC 14+ 或 Clang 18+ 的模块功能） |
-| 平台 | Linux/POSIX（行编辑器使用 `termios`、`poll` 以及 POSIX I/O 接口） |
+| 编译器   | mcpp 工具链（支持 GCC 14+ 或 Clang 18+ 的模块功能）                                                        |
+| 平台     | Linux/POSIX（行编辑器使用 `termios`、`poll` 以及 POSIX I/O 接口）                                          |
 
 ## 目录结构
 
@@ -54,10 +54,10 @@ cmdly/
 
 ## 依赖
 
-| 包名 | 版本 | 是否必需 | 用途 |
-|---|---|---|---|
-| [`fmtlib.fmt`](https://fmt.dev) | `12.2.1` | 是 | 字符串格式化以及 `fmt` 模块 |
-| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | 仅用于测试 | 测试用例 |
+| 包名                                                        | 版本     | 是否必需   | 用途                        |
+| ----------------------------------------------------------- | -------- | ---------- | --------------------------- |
+| [`fmtlib.fmt`](https://fmt.dev)                             | `12.2.1` | 是         | 字符串格式化以及 `fmt` 模块 |
+| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | 仅用于测试 | 测试用例                    |
 
 这两个依赖均由 mcpp 解决，不涉及 CMake、vcpkg 或系统包步骤。
 
@@ -210,26 +210,26 @@ int main() {
 
 ## 键盘快捷键
 
-| 快捷键 | 操作 |
-| --- | --- |
-| `Left` / `Right` | 移动一个字符簇 |
-| `Home` / `End` | 移动到行首 / 行尾 |
-| `Ctrl+A` / `Ctrl+E` | 移动到行首 / 行尾 |
-| `Ctrl+B` / `Ctrl+F` | 向后 / 向前移动一个字符簇 |
-| `Alt+B` / `Alt+F` | 向后 / 向前移动一个单词 |
-| `Backspace` / `Delete` | 删除前一个 / 后一个字符簇 |
-| `Ctrl+W` | 删除前一个单词 |
-| `Alt+D` | 删除后一个单词 |
-| `Ctrl+U` / `Ctrl+K` | 从光标位置删除到行首 / 行尾 |
-| `Ctrl+Y` | yank（取回）最近 kill 的文本 |
-| `Ctrl+L` | 清空屏幕并重新绘制输入行 |
-| `Up` / `Down` | 浏览命令历史记录 |
-| `Ctrl+R` | 增量式反向搜索历史记录 |
-| `Right` / `End`（位于行尾） | 接受当前显示的历史记录建议 |
-| `Tab` | 补全命令名称 |
-| `Enter` | 接受当前输入的行内容 |
-| `Ctrl+C` | 取消当前输入的行，且不将其加入历史记录 |
-| `Ctrl+D` | 空行时表示 EOF；否则删除下一个字符 |
+| 快捷键                      | 操作                                   |
+| --------------------------- | -------------------------------------- |
+| `Left` / `Right`            | 移动一个字符簇                         |
+| `Home` / `End`              | 移动到行首 / 行尾                      |
+| `Ctrl+A` / `Ctrl+E`         | 移动到行首 / 行尾                      |
+| `Ctrl+B` / `Ctrl+F`         | 向后 / 向前移动一个字符簇              |
+| `Alt+B` / `Alt+F`           | 向后 / 向前移动一个单词                |
+| `Backspace` / `Delete`      | 删除前一个 / 后一个字符簇              |
+| `Ctrl+W`                    | 删除前一个单词                         |
+| `Alt+D`                     | 删除后一个单词                         |
+| `Ctrl+U` / `Ctrl+K`         | 从光标位置删除到行首 / 行尾            |
+| `Ctrl+Y`                    | yank（取回）最近 kill 的文本           |
+| `Ctrl+L`                    | 清空屏幕并重新绘制输入行               |
+| `Up` / `Down`               | 浏览命令历史记录                       |
+| `Ctrl+R`                    | 增量式反向搜索历史记录                 |
+| `Right` / `End`（位于行尾） | 接受当前显示的历史记录建议             |
+| `Tab`                       | 补全命令名称                           |
+| `Enter`                     | 接受当前输入的行内容                   |
+| `Ctrl+C`                    | 取消当前输入的行，且不将其加入历史记录 |
+| `Ctrl+D`                    | 空行时表示 EOF；否则删除下一个字符     |
 
 连续的 kill 命令会把删除的文本累积起来，供 `Ctrl+Y` 取回。单词导航将 ASCII 字母、数字、下划线以及非 ASCII 字符视为单词字符，而标点符号则用作分隔符。
 
@@ -313,24 +313,24 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 
 ## 模块分区
 
-| 分区 | 内容 |
-|---|---|
-| `skl.cmdly:exception` | `CmdlyError`、`IOError`、`CursorError`，以及 `std::error_code` |
-| `skl.cmdly:formatter` | 用于 fmt 的 `StringLikeFormatter` |
-| `skl.cmdly:string` | 小字符串处理辅助函数（`format`、`replace`、`trim`） |
-| `skl.cmdly:utf8` | UTF-8 解码以及字符簇与显示宽度相关的辅助函数 |
-| `skl.cmdly:key` | `Key` 以及内置的键常量 |
-| `skl.cmdly:key_decoder` | `KeyDecoder`（转义序列、UTF-8、带括号的粘贴内容） |
-| `skl.cmdly:style` | `Color`、`RgbColor`、`TextStyle`、`CursorStyle` |
-| `skl.cmdly:highlighter` | `HighlightSpan`、`Highlighter`、`highlighters::none/python/bash` |
-| `skl.cmdly:io` | `IO`、`StandardIO`、`DummyIO` |
-| `skl.cmdly:line_renderer` | `LineRenderer` |
-| `skl.cmdly:line` | `Line` |
-| `skl.cmdly:cursor` | `Cursor` |
-| `skl.cmdly:listener` | `Listener`、`KeyPressedListener`、`LineChangedListener`、`LineEnteredListener` |
-| `skl.cmdly:history` | `History`、`MemoryHistory`、`FileHistory` |
-| `skl.cmdly:completion` | `Completion` |
-| `skl.cmdly:terminal` | `Terminal` |
+| 分区                      | 内容                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `skl.cmdly:exception`     | `CmdlyError`、`IOError`、`CursorError`，以及 `std::error_code`                 |
+| `skl.cmdly:formatter`     | 用于 fmt 的 `StringLikeFormatter`                                              |
+| `skl.cmdly:string`        | 小字符串处理辅助函数（`format`、`replace`、`trim`）                            |
+| `skl.cmdly:utf8`          | UTF-8 解码以及字符簇与显示宽度相关的辅助函数                                   |
+| `skl.cmdly:key`           | `Key` 以及内置的键常量                                                         |
+| `skl.cmdly:key_decoder`   | `KeyDecoder`（转义序列、UTF-8、带括号的粘贴内容）                              |
+| `skl.cmdly:style`         | `Color`、`RgbColor`、`TextStyle`、`CursorStyle`                                |
+| `skl.cmdly:highlighter`   | `HighlightSpan`、`Highlighter`、`highlighters::none/python/bash`               |
+| `skl.cmdly:io`            | `IO`、`StandardIO`、`DummyIO`                                                  |
+| `skl.cmdly:line_renderer` | `LineRenderer`                                                                 |
+| `skl.cmdly:line`          | `Line`                                                                         |
+| `skl.cmdly:cursor`        | `Cursor`                                                                       |
+| `skl.cmdly:listener`      | `Listener`、`KeyPressedListener`、`LineChangedListener`、`LineEnteredListener` |
+| `skl.cmdly:history`       | `History`、`MemoryHistory`、`FileHistory`                                      |
+| `skl.cmdly:completion`    | `Completion`                                                                   |
+| `skl.cmdly:terminal`      | `Terminal`                                                                     |
 
 ## 许可证
 
