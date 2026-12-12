@@ -13,8 +13,8 @@ import :style;
 export namespace skl::cmdly {
 
 struct HighlightSpan {
-    std::size_t start;
-    std::size_t length;
+    size_t start;
+    size_t length;
     TextStyle style;
 }; /* End od struct HighlightSpan */
 

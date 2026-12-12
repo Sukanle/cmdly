@@ -8,6 +8,7 @@
 module skl.cmdly;
 
 import std.compat;
+import :string;
 
 namespace skl::cmdly {
 
@@ -26,8 +27,16 @@ const std::shared_ptr<History> &Terminal::history() { return _history; }
 
 const std::shared_ptr<Completion> &Terminal::completion() { return _completion; }
 
-void Terminal::onKeyPressed(const Key &key, const KeyPressedListener::FunctionType &handler) {
-    addKeyPressedListener(key, std::make_shared<KeyPressedListenerFunctionWrapper>(handler));
+void Terminal::setAutosuggestionsEnabled(const bool enabled) { _autosuggestions_enabled = enabled; }
+
+bool Terminal::autosuggestionsEnabled() const { return _autosuggestions_enabled; }
+
+void Terminal::setHighlighter(Highlighter highlighter) { _highlighter = std::move(highlighter); }
+
+bool Terminal::endOfInput() const { return _input_eof; }
+
+void Terminal::onKeyPressed(const Key &key, KeyPressedListener::FunctionType handler) {
+    addKeyPressedListener(key, std::make_shared<KeyPressedListenerFunctionWrapper>(std::move(handler)));
 }
 
 void Terminal::addKeyPressedListener(const Key &key, const std::shared_ptr<KeyPressedListener> &listener) {
@@ -41,8 +50,8 @@ void Terminal::removeKeyPressedListeners(const Key &key) {
     _key_pressed_listeners[key].clear();
 }
 
-void Terminal::onLineChanged(const LineChangedListener::FunctionType &handler) {
-    addLineChangedListener(std::make_shared<LineChangedListenerFunctionWrapper>(handler));
+void Terminal::onLineChanged(LineChangedListener::FunctionType handler) {
+    addLineChangedListener(std::make_shared<LineChangedListenerFunctionWrapper>(std::move(handler)));
 }
 
 void Terminal::addLineChangedListener(const std::shared_ptr<LineChangedListener> &listener) {
@@ -51,8 +60,8 @@ void Terminal::addLineChangedListener(const std::shared_ptr<LineChangedListener>
 
 void Terminal::removeLineChangedListeners() { _line_changed_listeners.clear(); }
 
-void Terminal::onLineEntered(const LineEnteredListener::FunctionType &handler) {
-    addLineEnteredListener(std::make_shared<LineEnteredListenerFunctionWrapper>(handler));
+void Terminal::onLineEntered(LineEnteredListener::FunctionType handler) {
+    addLineEnteredListener(std::make_shared<LineEnteredListenerFunctionWrapper>(std::move(handler)));
 }
 
 void Terminal::addLineEnteredListener(const std::shared_ptr<LineEnteredListener> &listener) {
@@ -148,10 +157,10 @@ Terminal::ReadLineResult Terminal::readLineWithStatusImpl(const std::string &pro
     bool searching = false;
     std::string search_query;
     std::string saved_content;
-    std::size_t saved_offset = 0;
-    std::size_t search_index = 0;
+    size_t saved_offset = 0;
+    size_t search_index = 0;
 
-    line.setSuggestionProvider([&](const std::string &text, const std::size_t offset) {
+    line.setSuggestionProvider([&](const std::string &text, const size_t offset) {
         if (!_autosuggestions_enabled || searching || text.empty() || offset != text.size()) return std::string{};
         for (const auto &entry : _history->lines())
             if (entry.size() > text.size() && entry.starts_with(text)) return entry.substr(text.size());
@@ -213,9 +222,8 @@ Terminal::ReadLineResult Terminal::readLineWithStatusImpl(const std::string &pro
 
         if (searching) {
             if (key == Key::Ctrl('r')) {
-                const std::size_t next = search_index < _history->length()
-                                           ? _history->find(search_query, search_index + 1)
-                                           : _history->length();
+                const size_t next = search_index < _history->length() ? _history->find(search_query, search_index + 1)
+                                                                      : _history->length();
                 if (next < _history->length() && next != search_index) {
                     search_index = next;
                     refreshSearch();
@@ -340,7 +348,7 @@ void Terminal::bell() const { _io->write("\a"); }
 
 void Terminal::clearCurrentLine() const { _io->write("\033[K"); }
 
-void Terminal::killText(const Cursor &cursor, const std::size_t start, const std::size_t end, const bool backward) {
+void Terminal::killText(const Cursor &cursor, const size_t start, const size_t end, const bool backward) {
     const auto removed = cursor.removeText(start, end);
     if (removed.empty()) return;
     if (!_last_kill)
@@ -477,7 +485,7 @@ void Terminal::registerDefaultLineEnteredListeners() {
         }
 
         if (content == "history") {
-            std::uint32_t i = 0;
+            uint32_t i = 0;
             for (auto &line : terminal.history()->lines()) {
                 if (i == 0) {
                     i++;

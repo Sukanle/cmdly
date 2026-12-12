@@ -38,7 +38,7 @@ public:
 
 private:
     std::string input_;
-    std::size_t position_ = 0;
+    size_t position_ = 0;
     mutable std::string output_;
 };
 
@@ -110,7 +110,7 @@ UTest key_decoder_regression_end_of_file_is_not_ctrl_d{"KeyDecoderRegression: En
 
 UTest key_decoder_regression_escape_timeout{"KeyDecoderRegression: EscapeTimeout", [] {
                                                 cmdly::KeyDecoder decoder;
-                                                decoder.feed(0x1b);
+                                                decoder.feed(0X1B);
                                                 expect(!(decoder.hasKey()));
                                                 decoder.flush();
                                                 expect(fatal(decoder.hasKey()));
@@ -119,8 +119,8 @@ UTest key_decoder_regression_escape_timeout{"KeyDecoderRegression: EscapeTimeout
 
 UTest key_decoder_regression_consecutive_escapes{"KeyDecoderRegression: ConsecutiveEscapes", [] {
                                                      cmdly::KeyDecoder decoder;
-                                                     decoder.feed(0x1b);
-                                                     decoder.feed(0x1b);
+                                                     decoder.feed(0X1B);
+                                                     decoder.feed(0X1B);
                                                      expect(fatal(decoder.hasKey()));
                                                      expect(eq(decoder.nextKey(), cmdly::Key::Esc));
                                                      expect(!(decoder.hasKey()));
@@ -133,8 +133,8 @@ UTest key_decoder_regression_consecutive_escapes{"KeyDecoderRegression: Consecut
 
 UTest key_decoder_regression_escape_followed_by_alt_key{"KeyDecoderRegression: EscapeFollowedByAltKey", [] {
                                                             cmdly::KeyDecoder decoder;
-                                                            decoder.feed(0x1b);
-                                                            decoder.feed(0x1b);
+                                                            decoder.feed(0X1B);
+                                                            decoder.feed(0X1B);
                                                             decoder.feed('x');
 
                                                             expect(fatal(decoder.hasKey()));
@@ -177,11 +177,11 @@ UTest key_decoder_regression_special_sequences{"KeyDecoderRegression: SpecialSeq
 
 UTest key_decoder_regression_alt_and_incomplete_sequence{"KeyDecoderRegression: AltAndIncompleteSequence", [] {
                                                              cmdly::KeyDecoder decoder;
-                                                             decoder.feed(0x1b);
+                                                             decoder.feed(0X1B);
                                                              decoder.feed('x');
                                                              expect(eq(decoder.nextKey(), cmdly::Key::Alt('x')));
 
-                                                             decoder.feed(0x1b);
+                                                             decoder.feed(0X1B);
                                                              decoder.feed('[');
                                                              decoder.flush();
                                                              expect(eq(decoder.nextKey(), cmdly::Key("\x1b[")));
@@ -190,8 +190,8 @@ UTest key_decoder_regression_alt_and_incomplete_sequence{"KeyDecoderRegression: 
 
 UTest key_decoder_regression_repeated_escape{"KeyDecoderRegression: RepeatedEscape", [] {
                                                  cmdly::KeyDecoder decoder;
-                                                 decoder.feed(0x1b);
-                                                 decoder.feed(0x1b);
+                                                 decoder.feed(0X1B);
+                                                 decoder.feed(0X1B);
                                                  expect(eq(decoder.nextKey(), cmdly::Key::Esc));
                                                  decoder.flush();
                                                  expect(eq(decoder.nextKey(), cmdly::Key::Esc));
@@ -200,7 +200,7 @@ UTest key_decoder_regression_repeated_escape{"KeyDecoderRegression: RepeatedEsca
 class LineRendererCaptureIO : public cmdly::IO {
 public:
     mutable std::string output;
-    std::size_t columns = 10;
+    size_t columns = 10;
 
     cmdly::Key getKey() override { return cmdly::Key::Enter; }
 

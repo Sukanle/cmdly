@@ -332,7 +332,6 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 | ------------------------- | ------------------------------------------------------------------------------ |
 | `skl.cmdly:exception`     | `CmdlyError`、`IOError`、`CursorError`，以及 `std::error_code`                 |
 | `skl.cmdly:formatter`     | 用于 `std::format` 的 `StringLikeFormatter`                                    |
-| `skl.cmdly:string`        | 去除空白的辅助函数（`ltrim`、`rtrim`、`trim`）                                 |
 | `skl.cmdly:utf8`          | UTF-8 解码以及字符簇与显示宽度相关的辅助函数                                   |
 | `skl.cmdly:key`           | `Key` 以及内置的键常量                                                         |
 | `skl.cmdly:key_decoder`   | `KeyDecoder`（转义序列、UTF-8、带括号的粘贴内容）                              |

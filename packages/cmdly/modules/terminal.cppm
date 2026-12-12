@@ -43,15 +43,15 @@ public:
     const std::shared_ptr<History> &history();
     const std::shared_ptr<Completion> &completion();
 
-    void onKeyPressed(const Key &key, const KeyPressedListener::FunctionType &handler);
+    void onKeyPressed(const Key &key, KeyPressedListener::FunctionType handler);
     void addKeyPressedListener(const Key &key, const std::shared_ptr<KeyPressedListener> &listener);
     void removeKeyPressedListeners(const Key &key);
 
-    void onLineChanged(const LineChangedListener::FunctionType &handler);
+    void onLineChanged(LineChangedListener::FunctionType handler);
     void addLineChangedListener(const std::shared_ptr<LineChangedListener> &listener);
     void removeLineChangedListeners();
 
-    void onLineEntered(const LineEnteredListener::FunctionType &handler);
+    void onLineEntered(LineEnteredListener::FunctionType handler);
     void addLineEnteredListener(const std::shared_ptr<LineEnteredListener> &listener);
     void removeLineEnteredListeners();
 
@@ -62,9 +62,9 @@ public:
     void setCursorStyle(const CursorStyle &style);
     const CursorStyle &getCursorStyle();
     void resetStyle();
-    void setAutosuggestionsEnabled(bool enabled) { _autosuggestions_enabled = enabled; }
-    [[nodiscard]] bool autosuggestionsEnabled() const { return _autosuggestions_enabled; }
-    void setHighlighter(Highlighter highlighter) { _highlighter = std::move(highlighter); }
+    void setAutosuggestionsEnabled(bool enabled);
+    [[nodiscard]] bool autosuggestionsEnabled() const;
+    void setHighlighter(Highlighter highlighter);
 
     /// Runs the editor until EOF or a listener returns BREAK.
     [[nodiscard]] std::expected<void, IOError> run(const std::string &prompt);
@@ -74,12 +74,12 @@ public:
 
     /// Reads one line and reports whether it was accepted, interrupted or EOF.
     [[nodiscard]] std::expected<ReadLineResult, IOError> readLineWithStatus(const std::string &prompt);
-    [[nodiscard]] bool endOfInput() const { return _input_eof; }
+    [[nodiscard]] bool endOfInput() const;
     void writeText(const std::string &text, const TextStyle &text_style = TextStyle::Default) const;
 
     void bell() const;
     void clearCurrentLine() const;
-    void killText(const Cursor &cursor, std::size_t start, std::size_t end, bool backward);
+    void killText(const Cursor &cursor, size_t start, size_t end, bool backward);
     void yankText(const Cursor &cursor);
     [[nodiscard]] Terminal::Size getSize() const;
 

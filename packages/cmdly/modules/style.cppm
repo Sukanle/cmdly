@@ -26,28 +26,18 @@ struct RgbColor {
 
     static constexpr std::string_view TERMINATOR = "\033[0m";
 
-    std::uint8_t red;
-    std::uint8_t green;
-    std::uint8_t blue;
+    uint8_t red;
+    uint8_t green;
+    uint8_t blue;
     bool is_default;
 
-    explicit RgbColor()
-        : red(0)
-        , green(0)
-        , blue(0)
-        , is_default(true) {}
+    explicit RgbColor();
 
-    explicit RgbColor(const std::uint8_t red_, const std::uint8_t green_, const std::uint8_t blue_)
-        : red(red_)
-        , green(green_)
-        , blue(blue_)
-        , is_default(false) {}
+    explicit RgbColor(uint8_t red_, uint8_t green_, uint8_t blue_);
 
-    bool operator==(const RgbColor &color) const {
-        return red == color.red && green == color.green && blue == color.blue && is_default == color.is_default;
-    }
+    bool operator==(const RgbColor &color) const;
 
-    bool operator!=(const RgbColor &color) const { return !(*this == color); }
+    bool operator!=(const RgbColor &color) const;
 }; /* End of struct RgbColor */
 
 // 256-color mode
@@ -64,23 +54,19 @@ struct Color {
 
     static constexpr std::string_view TERMINATOR = "\033[0m";
 
-    std::uint8_t code;
+    uint8_t code;
     bool is_default;
 
-    explicit Color()
-        : code(0)
-        , is_default(true) {}
+    explicit Color();
 
-    explicit Color(const std::uint8_t code_)
-        : code(code_)
-        , is_default(false) {}
+    explicit Color(uint8_t code_);
 
-    bool operator==(const Color &color) const { return code == color.code && is_default == color.is_default; }
+    bool operator==(const Color &color) const;
 
-    bool operator!=(const Color &color) const { return !(*this == color); }
+    bool operator!=(const Color &color) const;
 }; /* End of struct Color */
 
-enum class FontStyle : std::uint16_t {
+enum class FontStyle : uint16_t {
     DEFAULT = 0,
     NORMAL = 1,
     BOLD = 1 << 1,
@@ -93,110 +79,61 @@ enum class FontStyle : std::uint16_t {
     STRIKE = 1 << 9,
 }; /* End of enum FontStyle */
 
-constexpr std::uint8_t FONT_STYLE_NUM = 10;
+constexpr uint8_t FONT_STYLE_NUM = 10;
 
-inline std::uint16_t operator&(const FontStyle &s1, const FontStyle &s2) {
-    return std::to_underlying(s1) & std::to_underlying(s2);
-}
+[[nodiscard]] uint16_t operator&(const FontStyle &s1, const FontStyle &s2);
 
-inline FontStyle operator|(const FontStyle &s1, const FontStyle &s2) {
-    return static_cast<FontStyle>(std::to_underlying(s1) | std::to_underlying(s2));
-}
+[[nodiscard]] FontStyle operator|(const FontStyle &s1, const FontStyle &s2);
 
 class ColorConverter {
 public:
-    static std::string fontStyleToCodeSequence(const FontStyle &font_style) {
-        std::string sequence;
-        for (int i = 1; i < FONT_STYLE_NUM; ++i) {
-            if (std::to_underlying(font_style) & (1 << i)) {
-                std::format_to(std::back_inserter(sequence), "\033[{}m", i);
-            }
-        }
-        return sequence;
-    }
+    [[nodiscard]] static std::string fontStyleToCodeSequence(const FontStyle &font_style);
 
-    static std::string cursorRgbColorToCodeSequence(const RgbColor &color) {
-        if (color.is_default) {
-            return "\033]112\007";
-        }
-        return std::format("\033]12;#{:02x}{:02x}{:02x}\033\\", color.red, color.green, color.blue);
-    }
+    [[nodiscard]] static std::string cursorRgbColorToCodeSequence(const RgbColor &color);
 
-    static std::string foregroundTextColorToCodeSequence(const Color &color) { return colorToCodeSequence(color, 38); }
+    [[nodiscard]] static std::string foregroundTextColorToCodeSequence(const Color &color);
 
-    static std::string backgroundTextColorToCodeSequence(const Color &color) { return colorToCodeSequence(color, 48); }
+    [[nodiscard]] static std::string backgroundTextColorToCodeSequence(const Color &color);
 
 private:
-    static std::string colorToCodeSequence(const Color &color, const std::uint32_t code) {
-        if (color.is_default) {
-            return "";
-        }
-        return std::format("\033[{};5;{}m", code, static_cast<int>(color.code));
-    }
+    [[nodiscard]] static std::string colorToCodeSequence(const Color &color, uint32_t code);
 
-    static std::string rgbColorToCodeSequence(const RgbColor &color, const std::uint32_t code) {
-        if (color.is_default) {
-            return "";
-        }
-        return std::format("\033[{};2;{};{};{}m", code, static_cast<int>(color.red), static_cast<int>(color.green),
-            static_cast<int>(color.blue));
-    }
+    [[nodiscard]] static std::string rgbColorToCodeSequence(const RgbColor &color, uint32_t code);
 };
 
 class TextStyle {
 public:
     static TextStyle Default;
 
-    explicit TextStyle(const Color foreground_color = Color::Default, const Color background_color = Color::Default,
-        const FontStyle font_style = FontStyle::DEFAULT)
-        : foreground_color_(foreground_color)
-        , background_color_(background_color)
-        , font_style_(font_style) {
-        code_sequence_ = convertToCodeSequence();
-    }
+    explicit TextStyle(Color foreground_color = Color::Default, Color background_color = Color::Default,
+        FontStyle font_style = FontStyle::DEFAULT);
 
-    [[nodiscard]] std::string str() const { return code_sequence_; }
+    [[nodiscard]] std::string str() const;
 
-    bool operator==(const TextStyle &text_style) const { return code_sequence_ == text_style.code_sequence_; }
+    bool operator==(const TextStyle &text_style) const;
 
-    bool operator!=(const TextStyle &text_style) const { return !(*this == text_style); }
+    bool operator!=(const TextStyle &text_style) const;
 
 private:
-    Color foreground_color_;
-    Color background_color_;
-    FontStyle font_style_;
-    std::string code_sequence_;
+    Color _foreground_color;
+    Color _background_color;
+    FontStyle _font_style;
+    std::string _code_sequence;
 
-    [[nodiscard]] std::string convertToCodeSequence() const {
-        if (foreground_color_ == Color::Default
-            && background_color_ == Color::Default
-            && font_style_ == FontStyle::DEFAULT) {
-            return "";
-        }
-        return ColorConverter::foregroundTextColorToCodeSequence(foreground_color_)
-             + ColorConverter::backgroundTextColorToCodeSequence(background_color_)
-             + ColorConverter::fontStyleToCodeSequence(font_style_);
-    }
+    [[nodiscard]] std::string convertToCodeSequence() const;
 }; /* End of class TextStyle */
 
 class CursorStyle {
 public:
     static CursorStyle Default;
 
-    explicit CursorStyle(const RgbColor &color = RgbColor::Default)
-        : color_(color) {
-        if (color_ == RgbColor::Default) {
-            code_sequence_ = "\033]112\007";
-        } else {
-            code_sequence_ = ColorConverter::cursorRgbColorToCodeSequence(color);
-        }
-    }
+    explicit CursorStyle(const RgbColor &color = RgbColor::Default);
 
-    [[nodiscard]] std::string str() const { return code_sequence_; }
+    [[nodiscard]] std::string str() const;
 
 private:
-    RgbColor color_;
-    std::string code_sequence_;
+    RgbColor _color;
+    std::string _code_sequence;
 }; /* End of class CursorStyle */
 
 }   // namespace skl::cmdly

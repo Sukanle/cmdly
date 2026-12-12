@@ -17,7 +17,6 @@ The umbrella module re-exports every partition:
 | ------------------------- | ------------------------------------------------------------------------------ |
 | `skl.cmdly:exception`     | `CmdlyError`, `IOError`, `CursorError`                                         |
 | `skl.cmdly:formatter`     | `StringLikeFormatter` for `std::format`                                        |
-| `skl.cmdly:string`        | trim helpers (`ltrim`, `rtrim`, `trim`)                                        |
 | `skl.cmdly:utf8`          | UTF-8 decoding, cluster and display-width helpers                              |
 | `skl.cmdly:key`           | `Key` and the built-in key constants                                           |
 | `skl.cmdly:key_decoder`   | `KeyDecoder` (escape sequences, UTF-8, bracketed paste)                        |

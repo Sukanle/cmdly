@@ -6,7 +6,7 @@ import :style;
 namespace skl::cmdly {
 namespace highlighters {
 std::vector<HighlightSpan> python(const std::string &input) {
-    const auto isIdentifierStart = [](const unsigned char c) { return isalpha(c) || c == '_' || c >= 0x80; };
+    const auto isIdentifierStart = [](const unsigned char c) { return isalpha(c) || c == '_' || c >= 0X80; };
     const auto isIdentifierPart = [&](const unsigned char c) { return isIdentifierStart(c) || isdigit(c); };
     const TextStyle identifier(Color::Blue);
     const TextStyle function(Color::Magenta);

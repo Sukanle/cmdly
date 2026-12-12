@@ -45,16 +45,16 @@ public:
     Completion();
     void insert(const std::string &word);
     void insert(std::initializer_list<std::string> words);
-    void setArgumentHandler(ArgumentHandler handler) { argument_handler_ = std::move(handler); }
+    void setArgumentHandler(ArgumentHandler handler) { _argument_handler = std::move(handler); }
     std::shared_ptr<Completion::SearchResult> search(const std::string &phrase);
-    void resetTabCounter() { key_tab_counter_ = 0; }
+    void resetTabCounter() { _key_tab_counter = 0; }
     Completion::Status invoke(const Key &key, Line &line, Cursor &, Terminal &terminal) override;
 
 protected:
-    std::set<std::string> words_;
-    uint16_t key_tab_counter_;
-    uint16_t longest_word_length_;
-    ArgumentHandler argument_handler_;
+    std::set<std::string> _words;
+    uint16_t _key_tab_counter;
+    uint16_t _longest_word_length;
+    ArgumentHandler _argument_handler;
 
     static std::shared_ptr<SearchResult> searchCandidates(
         std::vector<std::string> candidates, const std::string &phrase);

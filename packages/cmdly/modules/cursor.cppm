@@ -44,7 +44,7 @@ public:
     void deleteChar() const;
 
 private:
-    Line &line_;
+    Line &_line;
 }; /* End of class Cursor */
 
 }   // namespace skl::cmdly

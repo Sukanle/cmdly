@@ -23,8 +23,8 @@ export {
         mutable std::vector<std::string> writes;
         bool interactive = true;
         bool fail_writes = false;
-        std::size_t cols = 160;
-        std::size_t rows = 24;
+        size_t cols = 160;
+        size_t rows = 24;
         unsigned sessions = 0;
 
         [[nodiscard]] bool isInteractive() const override { return interactive; }

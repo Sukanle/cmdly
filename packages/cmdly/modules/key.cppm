@@ -42,98 +42,48 @@ public:
     static Key PageUp;
     static Key PageDown;
     static Key Delete;
+    static Key Menu;
+    static Key Insert;
 
-    static Key Ctrl(const char c) { return Key(static_cast<char>(c - 'a' + 1)); }
+    static Key Ctrl(const char c);
 
-    static Key Alt(const char c) { return Key(std::string("\033") + c); }
+    static Key Alt(const char c);
 
-    explicit Key(const char code)
-        : code_(code)
-        , special_(false) {}
+    explicit Key(const char code);
 
-    explicit Key(std::string sequence)
-        : code_(0)
-        , special_(true)
-        , sequence_(std::move(sequence)) {
-        if (!sequence_.empty() && sequence_[0] == '^') {
-            sequence_[0] = '\033';
-        }
-    }
+    explicit Key(std::string sequence);
+    static Key Paste(const std::string &text);
 
-    static Key Paste(const std::string &text) {
-        Key key(0);
-        key.text_ = text;
-        key.paste_ = true;
-        return key;
-    }
+    [[nodiscard]] bool isPaste() const;
 
-    [[nodiscard]] bool isPaste() const { return paste_; }
+    static Key Text(const std::string &text);
 
-    static Key Text(const std::string &text) {
-        Key key(0);
-        key.text_ = text;
-        return key;
-    }
+    [[nodiscard]] const std::string &text() const;
 
-    [[nodiscard]] const std::string &text() const { return text_; }
+    [[nodiscard]] char code() const;
 
-    [[nodiscard]] char code() const { return code_; }
+    [[nodiscard]] std::string sequence() const;
 
-    [[nodiscard]] std::string sequence() const { return sequence_; }
+    [[nodiscard]] bool isSpecial() const;
 
-    [[nodiscard]] bool isSpecial() const { return special_; }
+    [[nodiscard]] bool isPrintable() const;
 
-    [[nodiscard]] bool isPrintable() const {
-        return !special_ && (!text_.empty() || isprint(static_cast<unsigned char>(code_)));
-    }
+    [[nodiscard]] std::string str() const;
 
-    [[nodiscard]] std::string str() const {
-        if (special_) {
-            return sequence_;
-        }
-        return text_.empty() ? std::to_string(code_) : text_;
-    }
+    [[nodiscard]] std::string info() const;
 
-    [[nodiscard]] std::string info() const {
-        std::string text = "<Key ";
-        if (special_) {
-            text += "sequence=\"";
-            for (const char c : sequence_) {
-                if (isprint(static_cast<unsigned char>(c)))
-                    text += c;
-                else if (c == '\033')
-                    text += '^';
-                else
-                    std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(c));
-            }
-            text += '"';
-        } else {
-            text += "code=\"";
-            if (isprint(static_cast<unsigned char>(code_)))
-                text += code_;
-            else
-                std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(code_));
-            text += '"';
-        }
-        text += '>';
+    friend bool operator<(const Key &key1, const Key &key2);
 
-        return text;
-    }
+    friend bool operator==(const Key &key1, const Key &key2);
 
-    friend bool operator<(const Key &key1, const Key &key2) { return key1.str() < key2.str(); }
-
-    friend bool operator==(const Key &key1, const Key &key2) {
-        return (key1.code_ == key2.code_) && (key1.special_ == key2.special_) && (key1.sequence_ == key2.sequence_);
-    }
-
-    friend bool operator!=(const Key &key1, const Key &key2) { return !(key1 == key2); }
+    friend bool operator!=(const Key &key1, const Key &key2);
 
 private:
-    char code_;
-    bool special_;
-    std::string sequence_;
-    std::string text_;
-    bool paste_ = false;
+    char _code;
+    bool _special;
+    std::string _sequence;
+    std::string _text;
+    bool _paste = false;
 }; /* End of class Key */
 
 }   // namespace skl::cmdly

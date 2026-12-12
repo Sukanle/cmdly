@@ -26,19 +26,19 @@ public:
 
     virtual ~Listener() = default;
     virtual Status invoke(Args... args) = 0;
-    using FunctionType = std::function<Status(Args... args)>;
+    using FunctionType = std::move_only_function<Status(Args... args)>;
 }; /* End of class Listener */
 
 template<typename... Args>
 class ListenerFunctionWrapper : public Listener<Args...> {
 public:
     explicit ListenerFunctionWrapper(typename Listener<Args...>::FunctionType handler)
-        : handler_(std::move(handler)) {}
+        : _handler(std::move(handler)) {}
 
-    typename Listener<Args...>::Status invoke(Args... args) override { return handler_(std::forward<Args>(args)...); }
+    typename Listener<Args...>::Status invoke(Args... args) override { return _handler(std::forward<Args>(args)...); }
 
 private:
-    typename Listener<Args...>::FunctionType handler_;
+    typename Listener<Args...>::FunctionType _handler;
 }; /* End of class ListenerFunctionWrapper */
 
 using KeyPressedListener = Listener<const Key &, Line &, Cursor &, Terminal &>;

@@ -20,115 +20,65 @@ class Line {
 public:
     Line() = default;
 
-    Line(const std::string &prompt, TextStyle prompt_style, TextStyle content_style, const std::shared_ptr<IO> &io)
-        : data_(prompt)
-        , prompt_(prompt)
-        , prompt_style_(std::move(prompt_style))
-        , content_style_(std::move(content_style))
-        , io_(io)
-        , renderer_(io) {
-        update();
-    }
+    Line(const std::string &prompt, TextStyle prompt_style, TextStyle content_style, const std::shared_ptr<IO> &io);
 
-    void setPromptStyle(const TextStyle &text_style) { prompt_style_ = text_style; }
+    void setPromptStyle(const TextStyle &text_style);
 
-    void setPrompt(const std::string &prompt) {
-        const auto text = content();
-        prompt_ = prompt;
-        data_ = prompt_ + text;
-    }
+    void setPrompt(const std::string &prompt);
 
-    void setContentStyle(const TextStyle &text_style) { content_style_ = text_style; }
+    void setContentStyle(const TextStyle &text_style);
 
-    const std::string &str() { return data_; }
+    const std::string &str();
 
-    const std::string &prompt() { return prompt_; }
+    const std::string &prompt();
 
-    [[nodiscard]] std::string content() const { return data_.substr(prompt_.size(), data_.size()); }
+    [[nodiscard]] std::string content() const;
 
-    [[nodiscard]] std::size_t length() const { return data_.size(); }
+    [[nodiscard]] size_t length() const;
 
-    void remove(const int index) {
-        if (index < static_cast<int>(prompt_.size()) || index >= static_cast<int>(data_.size())) {
-            return;
-        }
-        data_.erase(data_.begin() + index);
-    }
+    void remove(int index);
 
-    void insert(const int index, const char c) {
-        if (index < static_cast<int>(prompt_.size()) || index > static_cast<int>(data_.size())) {
-            return;
-        }
-        data_.insert(data_.begin() + index, c);
-    }
+    void insert(int index, char c);
 
-    void insertText(const std::size_t offset, const std::string &text) {
-        if (offset >= prompt_.size() && offset <= data_.size()) {
-            data_.insert(offset, text);
-        }
-    }
+    void insertText(size_t offset, const std::string &text);
 
-    void removeRange(const std::size_t offset, const std::size_t length) {
-        if (offset >= prompt_.size() && offset < data_.size()) {
-            data_.erase(offset, length);
-        }
-    }
+    void removeRange(size_t offset, size_t length);
 
-    void append(const char c) { data_.push_back(c); }
+    void append(char c);
 
-    void append(const std::string &s) { data_ += s; }
+    void append(const std::string &s);
 
-    void setContent(const std::string &content) { data_ = prompt_ + content; }
+    void setContent(const std::string &content);
 
-    void setCursorOffset(const std::size_t offset, const bool move = true) {
-        const auto text = content();
-        cursor_offset_ = utf8::alignCluster(text, std::min(offset, text.size()));
-        if (move) {
-            if (suggestion_provider_)
-                update();
-            else
-                renderer_.moveToOffset(prompt_, text, cursor_offset_);
-        }
-    }
+    void setCursorOffset(size_t offset, bool move = true);
 
-    [[nodiscard]] std::size_t cursorOffset() const { return cursor_offset_; }
+    [[nodiscard]] size_t cursorOffset() const;
 
-    [[nodiscard]] std::size_t cursorRow() const { return renderer_.row(); }
+    [[nodiscard]] size_t cursorRow() const;
 
-    [[nodiscard]] std::size_t cursorCol() const { return renderer_.col(); }
+    [[nodiscard]] size_t cursorCol() const;
 
-    void rebaseToCurrentRow() { renderer_.rebase(); }
+    void rebaseToCurrentRow();
 
-    void update() {
-        const auto text = content();
-        suggestion_ = suggestion_provider_ ? suggestion_provider_(text, cursor_offset_) : "";
-        renderer_.redraw(prompt_, text, prompt_style_, content_style_, cursor_offset_, suggestion_,
-            highlighter_ ? highlighter_(text) : std::vector<HighlightSpan>{});
-    }
+    void update();
 
-    void setHighlighter(Highlighter highlighter) {
-        highlighter_ = std::move(highlighter);
-        update();
-    }
+    void setHighlighter(Highlighter highlighter);
 
-    void setSuggestionProvider(std::function<std::string(const std::string &, std::size_t)> provider) {
-        suggestion_provider_ = std::move(provider);
-        update();
-    }
+    void setSuggestionProvider(std::move_only_function<std::string(const std::string &, size_t)> provider);
 
-    [[nodiscard]] const std::string &suggestion() const { return suggestion_; }
+    [[nodiscard]] const std::string &suggestion() const;
 
 protected:
-    std::string data_;
-    std::string prompt_;
-    TextStyle prompt_style_;
-    TextStyle content_style_;
-    std::shared_ptr<IO> io_;
-    LineRenderer renderer_{nullptr};
-    std::size_t cursor_offset_ = 0;
-    std::string suggestion_;
-    std::function<std::string(const std::string &, std::size_t)> suggestion_provider_;
-    Highlighter highlighter_;
+    std::string _data;
+    std::string _prompt;
+    TextStyle _prompt_style;
+    TextStyle _content_style;
+    std::shared_ptr<IO> _io;
+    LineRenderer _renderer{nullptr};
+    size_t _cursor_offset = 0;
+    std::string _suggestion;
+    std::move_only_function<std::string(const std::string &, size_t)> _suggestion_provider;
+    Highlighter _highlighter;
 }; /* End of class Line */
 
 }   // namespace skl::cmdly

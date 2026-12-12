@@ -49,3 +49,21 @@ UTest search_completion{"search finds words with a common prefix", [] {
                             expect(eq(result->size(), 2u));
                             expect(eq(result->longest_common_prefix, "hel"));
                         }};
+
+UTest decoder_named_keys{"terminal sequences decode to the named keys", [] {
+                             skl::cmdly::KeyDecoder decoder;
+                             const auto decode = [&decoder](const std::string &sequence) {
+                                 for (const unsigned char byte : sequence)
+                                     decoder.feed(byte);
+                                 return decoder.nextKey();
+                             };
+
+                             expect(eq(decode("\x1b[2~"), skl::cmdly::Key::Insert));
+                             expect(eq(decode("\x1b[29~"), skl::cmdly::Key::Menu));
+                             expect(eq(decode("\x1b[7~"), skl::cmdly::Key::Home));
+                             expect(eq(decode("\x1b[1~"), skl::cmdly::Key::Home));
+                             expect(eq(decode("\x1b[8~"), skl::cmdly::Key::End));
+                             expect(eq(decode("\x1b[4~"), skl::cmdly::Key::End));
+                             expect(eq(decode("\x1bOP"), skl::cmdly::Key::F1));
+                             expect(eq(decode("\x1b[24~"), skl::cmdly::Key::F12));
+                         }};
