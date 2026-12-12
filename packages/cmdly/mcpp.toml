@@ -1,7 +1,7 @@
 [package]
 namespace = "skl"
 name = "cmdly"
-version = "2.0.0"
+version = "2.0.1"
 description = "A readline/zle-style C++ line editor with history, completion and key bindings"
 license = "BSD-3-Clause AND Apache-2.0"
 repo = "https://github.com/Sukanle/cmdly"

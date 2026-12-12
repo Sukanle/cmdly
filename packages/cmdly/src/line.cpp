@@ -103,7 +103,7 @@ void Line::setHighlighter(Highlighter highlighter) {
     update();
 }
 
-void Line::setSuggestionProvider(std::move_only_function<std::string(const std::string &, size_t)> provider) {
+void Line::setSuggestionProvider(std::function<std::string(const std::string &, size_t)> provider) {
     _suggestion_provider = std::move(provider);
     update();
 }

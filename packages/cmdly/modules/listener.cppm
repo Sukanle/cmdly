@@ -26,7 +26,7 @@ public:
 
     virtual ~Listener() = default;
     virtual Status invoke(Args... args) = 0;
-    using FunctionType = std::move_only_function<Status(Args... args)>;
+    using FunctionType = std::function<Status(Args... args)>;
 }; /* End of class Listener */
 
 template<typename... Args>

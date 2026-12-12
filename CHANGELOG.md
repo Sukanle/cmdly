@@ -2,6 +2,12 @@
 
 All notable changes to this fork of cmdly are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-13
+
+### Fixed
+
+- Listener callbacks and the line suggestion provider use `std::function` instead of `std::move_only_function`: libc++ (LLVM 22, the toolchain the package index builds with on its Linux/LLVM shard) does not implement P0288 yet, so the module did not compile there.
+
 ## [2.0.0] - 2026-12-13
 
 The release that turns the fork into a C++23 module package built with mcpp.
@@ -58,6 +64,7 @@ Merged upstream lpodkalicki/cmdly 1.1.
 
 Initial fork: Apache-2.0 licensing for new code, C++11 cleanup, cursor-position fallback for terminals that cannot report it, and the first module packaging.
 
-[2.0.0]: https://github.com/Sukanle/cmdly/compare/v1.1.0...HEAD
+[2.0.1]: https://github.com/Sukanle/cmdly/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/Sukanle/cmdly/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/Sukanle/cmdly/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Sukanle/cmdly/releases/tag/v1.0.0

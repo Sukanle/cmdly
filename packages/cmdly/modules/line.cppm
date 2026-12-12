@@ -64,7 +64,7 @@ public:
 
     void setHighlighter(Highlighter highlighter);
 
-    void setSuggestionProvider(std::move_only_function<std::string(const std::string &, size_t)> provider);
+    void setSuggestionProvider(std::function<std::string(const std::string &, size_t)> provider);
 
     [[nodiscard]] const std::string &suggestion() const;
 
@@ -77,7 +77,7 @@ protected:
     LineRenderer _renderer{nullptr};
     size_t _cursor_offset = 0;
     std::string _suggestion;
-    std::move_only_function<std::string(const std::string &, size_t)> _suggestion_provider;
+    std::function<std::string(const std::string &, size_t)> _suggestion_provider;
     Highlighter _highlighter;
 }; /* End of class Line */
 
