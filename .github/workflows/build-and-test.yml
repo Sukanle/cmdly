@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install xlings
         run: |
@@ -34,7 +34,7 @@ jobs:
       XLINGS_RELEASE_MIRROR: GLOBAL
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install xlings
         shell: pwsh
