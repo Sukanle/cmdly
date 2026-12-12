@@ -35,6 +35,7 @@ The release that turns the fork into a C++23 module package built with mcpp.
 - File history saves atomically on every platform: `mkstemp` + `fsync` + `rename` on POSIX, `GetTempFileNameW` + `FlushFileBuffers` + `MoveFileExW` on Windows. A failed write never truncates existing history.
 - Bracketed paste is limited to 1 MiB and sanitized to a single line.
 - Unicode rendering handles combining characters, emoji clusters and wrapped lines, and redraws after a terminal resize.
+- The Windows path of `StandardIO` compiles again: its platform helpers are member functions of the class (a Zig cross-compile for `x86_64-windows-gnu` found the broken free functions).
 
 ## [1.1.0] - 2026-11-07
 

@@ -127,8 +127,16 @@ public:
     void write(const std::string &data) const override;
 
 private:
+    enum class ReadResult {
+        BYTE,
+        TIMEOUT,
+        ENDOFFILE,
+    };
+
     void enableRawMode();
     bool restoreTerminal() noexcept;
+    [[nodiscard]] ReadResult readByte(unsigned char &value, int timeout_ms) const;
+    [[nodiscard]] bool safeWrite(const char *data, size_t size) const noexcept;
 
     KeyDecoder _decoder;
     int _input_fd;
