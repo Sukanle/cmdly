@@ -9,8 +9,6 @@ export module skl.cmdly:style;
 
 import std.compat;
 import :formatter;
-import :string;
-import fmt;
 
 export namespace skl::cmdly {
 
@@ -87,47 +85,41 @@ enum class FontStyle : std::uint16_t {
     NORMAL = 1,
     BOLD = 1 << 1,
     FAINT = 1 << 2,
-    Italic = 1 << 3,
-    Underline = 1 << 4,
-    Blink = 1 << 5,
-    Invert = 1 << 7,
-    Hide = 1 << 8,
-    Strike = 1 << 9
+    ITALIC = 1 << 3,
+    UNDERLINE = 1 << 4,
+    BLINK = 1 << 5,
+    INVERT = 1 << 7,
+    HIDE = 1 << 8,
+    STRIKE = 1 << 9,
 }; /* End of enum FontStyle */
 
 constexpr std::uint8_t FONT_STYLE_NUM = 10;
 
 inline std::uint16_t operator&(const FontStyle &s1, const FontStyle &s2) {
-    return static_cast<std::uint16_t>(s1) & static_cast<std::uint16_t>(s2);
+    return std::to_underlying(s1) & std::to_underlying(s2);
 }
 
 inline FontStyle operator|(const FontStyle &s1, const FontStyle &s2) {
-    return static_cast<FontStyle>(static_cast<std::uint16_t>(s1) | static_cast<std::uint16_t>(s2));
+    return static_cast<FontStyle>(std::to_underlying(s1) | std::to_underlying(s2));
 }
 
 class ColorConverter {
 public:
     static std::string fontStyleToCodeSequence(const FontStyle &font_style) {
-        std::ostringstream oss;
+        std::string sequence;
         for (int i = 1; i < FONT_STYLE_NUM; ++i) {
-            if (static_cast<std::uint16_t>(font_style) & (1 << i)) {
-                oss << "\033[" << i << "m";
+            if (std::to_underlying(font_style) & (1 << i)) {
+                std::format_to(std::back_inserter(sequence), "\033[{}m", i);
             }
         }
-        return oss.str();
+        return sequence;
     }
 
     static std::string cursorRgbColorToCodeSequence(const RgbColor &color) {
         if (color.is_default) {
             return "\033]112\007";
         }
-        std::ostringstream oss;
-        oss << "\033]12;#";
-        oss << std::hex << std::setfill('0') << std::setw(2) << static_cast<int>(color.red);
-        oss << std::hex << std::setfill('0') << std::setw(2) << static_cast<int>(color.green);
-        oss << std::hex << std::setfill('0') << std::setw(2) << static_cast<int>(color.blue);
-        oss << "\033\\";
-        return oss.str();
+        return std::format("\033]12;#{:02x}{:02x}{:02x}\033\\", color.red, color.green, color.blue);
     }
 
     static std::string foregroundTextColorToCodeSequence(const Color &color) { return colorToCodeSequence(color, 38); }
@@ -139,14 +131,14 @@ private:
         if (color.is_default) {
             return "";
         }
-        return string::format("\033[{};5;{}m", code, static_cast<int>(color.code));
+        return std::format("\033[{};5;{}m", code, static_cast<int>(color.code));
     }
 
     static std::string rgbColorToCodeSequence(const RgbColor &color, const std::uint32_t code) {
         if (color.is_default) {
             return "";
         }
-        return string::format("\033[{};2;{};{};{}m", code, static_cast<int>(color.red), static_cast<int>(color.green),
+        return std::format("\033[{};2;{};{};{}m", code, static_cast<int>(color.red), static_cast<int>(color.green),
             static_cast<int>(color.blue));
     }
 };
@@ -169,11 +161,6 @@ public:
 
     bool operator!=(const TextStyle &text_style) const { return !(*this == text_style); }
 
-    friend std::ostream &operator<<(std::ostream &stream, const TextStyle &text_style) {
-        stream << text_style.code_sequence_;
-        return stream;
-    }
-
 private:
     Color foreground_color_;
     Color background_color_;
@@ -186,11 +173,9 @@ private:
             && font_style_ == FontStyle::DEFAULT) {
             return "";
         }
-        std::ostringstream oss;
-        oss << ColorConverter::foregroundTextColorToCodeSequence(foreground_color_);
-        oss << ColorConverter::backgroundTextColorToCodeSequence(background_color_);
-        oss << ColorConverter::fontStyleToCodeSequence(font_style_);
-        return oss.str();
+        return ColorConverter::foregroundTextColorToCodeSequence(foreground_color_)
+             + ColorConverter::backgroundTextColorToCodeSequence(background_color_)
+             + ColorConverter::fontStyleToCodeSequence(font_style_);
     }
 }; /* End of class TextStyle */
 
@@ -209,11 +194,6 @@ public:
 
     [[nodiscard]] std::string str() const { return code_sequence_; }
 
-    friend std::ostream &operator<<(std::ostream &stream, const CursorStyle &cursor_style) {
-        stream << cursor_style.code_sequence_;
-        return stream;
-    }
-
 private:
     RgbColor color_;
     std::string code_sequence_;
@@ -223,7 +203,7 @@ private:
 
 export {
     template<>
-    struct fmt::formatter<skl::cmdly::CursorStyle> : skl::cmdly::StringLikeFormatter<skl::cmdly::CursorStyle> {};
+    struct std::formatter<skl::cmdly::CursorStyle, char> : skl::cmdly::StringLikeFormatter<skl::cmdly::CursorStyle> {};
     template<>
-    struct fmt::formatter<skl::cmdly::TextStyle> : skl::cmdly::StringLikeFormatter<skl::cmdly::TextStyle> {};
+    struct std::formatter<skl::cmdly::TextStyle, char> : skl::cmdly::StringLikeFormatter<skl::cmdly::TextStyle> {};
 }

@@ -470,11 +470,11 @@ UTest terminal_regression_ctrl_c_cancels_line_without_saving_history{
         auto history = std::make_shared<cmdly::MemoryHistory>();
         cmdly::Terminal terminal(io, history);
         const auto canceled = terminal.readLineWithStatus("p> ");
-        expect(eq(canceled.status, cmdly::Terminal::ReadLineStatus::Interrupted));
+        expect(eq(canceled.status, cmdly::Terminal::ReadLineStatus::INTERRUPTED));
         expect(canceled.text.empty());
         expect(eq(history->length(), 0U));
         const auto accepted = terminal.readLineWithStatus("p> ");
-        expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::Accepted));
+        expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::ACCEPTED));
         expect(eq(accepted.text, "b"));
     }};
 
@@ -484,10 +484,10 @@ UTest terminal_regression_ctrl_d_deletes_character_or_signals_e_o_f{
             cmdly::Key::ArrowLeft, cmdly::Key::Ctrl('d'), cmdly::Key::Enter, cmdly::Key::Ctrl('d')});
         cmdly::Terminal terminal(io);
         const auto accepted = terminal.readLineWithStatus("p> ");
-        expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::Accepted));
+        expect(eq(accepted.status, cmdly::Terminal::ReadLineStatus::ACCEPTED));
         expect(eq(accepted.text, "a"));
         const auto eof = terminal.readLineWithStatus("p> ");
-        expect(eq(eof.status, cmdly::Terminal::ReadLineStatus::EndOfFile));
+        expect(eq(eof.status, cmdly::Terminal::ReadLineStatus::ENDOFILE));
         expect(terminal.endOfInput());
     }};
 
@@ -496,7 +496,7 @@ UTest terminal_regression_stream_e_o_f_is_not_an_exit_command{
         auto io = std::make_shared<HistorySearchIO>(std::deque<cmdly::Key>{cmdly::Key::EndOfFile});
         cmdly::Terminal terminal(io);
         const auto result = terminal.readLineWithStatus("p> ");
-        expect(eq(result.status, cmdly::Terminal::ReadLineStatus::EndOfFile));
+        expect(eq(result.status, cmdly::Terminal::ReadLineStatus::ENDOFILE));
         expect(result.text.empty());
         expect(eq(terminal.history()->length(), 0U));
     }};

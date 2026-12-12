@@ -27,26 +27,18 @@ public:
     virtual ~History() = default;
 
     void insert(const std::string &line) {
-        if (limit_ == 0 || line.empty()) {
-            return;
-        }
+        if (limit_ == 0 || line.empty()) return;
 
-        if (!lines_.empty() && line == lines_.at(0)) {
-            return;
-        }
+        if (!lines_.empty() && line == lines_.at(0)) return;
 
-        for (std::size_t i = 0; i < lines_.size(); ++i) {
-            if (lines_[i] == line) {
-                lines_.erase(lines_.begin() + static_cast<int>(i));
-                lines_.push_front(line);
-                return;
-            }
+        if (const auto found = std::ranges::find(lines_, line); found != lines_.end()) {
+            lines_.erase(found);
+            lines_.push_front(line);
+            return;
         }
 
         lines_.push_front(line);
-        if (lines_.size() > limit_) {
-            lines_.pop_back();
-        }
+        if (lines_.size() > limit_) lines_.pop_back();
     }
 
     const std::deque<std::string> &lines() { return lines_; }
@@ -60,11 +52,8 @@ public:
     }
 
     [[nodiscard]] std::size_t find(const std::string &query, const std::size_t start = 0) const {
-        for (std::size_t i = start; i < lines_.size(); ++i) {
-            if (lines_[i].find(query) != std::string::npos) {
-                return i;
-            }
-        }
+        for (std::size_t i = start; i < lines_.size(); ++i)
+            if (lines_[i].contains(query)) return i;
         return lines_.size();
     }
 
@@ -75,23 +64,17 @@ public:
     void setTopLine(const std::string &line) { top_line_ = line; }
 
     const std::string &currentLine() {
-        if (index_ == -1) {
-            return top_line_;
-        }
+        if (index_ == -1) return top_line_;
         return lines_.at(index_);
     }
 
     const std::string &next() {
-        if (index_ < (static_cast<int>(lines_.size()) - 1)) {
-            index_++;
-        }
+        if (index_ < (static_cast<int>(lines_.size()) - 1)) index_++;
         return currentLine();
     }
 
     const std::string &prev() {
-        if (index_ > -1) {
-            index_--;
-        }
+        if (index_ > -1) index_--;
         return currentLine();
     }
 

@@ -17,9 +17,9 @@ int main() {
     const auto terminal = std::make_unique<Terminal>(io, history, completion);
 
     if (io->isInteractive()) {
-        std::cout << "Welcome to Advanced Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
-        std::cout << "Press <CTRL+C> to discard the current line" << std::endl;
+        std::println("Welcome to Advanced Console!");
+        std::println("To quit type \"exit\" or press <CTRL+D>");
+        std::println("Press <CTRL+C> to discard the current line");
     }
 
     terminal->setPromptStyle(TextStyle(Color::Green));

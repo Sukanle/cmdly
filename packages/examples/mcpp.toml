@@ -7,7 +7,6 @@ standard = "c++23"
 
 [dependencies]
 cmdly.cmdly = { path = "../cmdly" }
-fmtlib.fmt = "12.2.1"
 
 [targets.basic]
 kind = "bin"

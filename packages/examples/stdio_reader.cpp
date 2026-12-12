@@ -11,15 +11,15 @@ import skl.cmdly;
 using namespace skl::cmdly;
 
 int main() {
-    std::cout << "Welcome to STDIO Reader!" << std::endl;
-    std::cout << "Press various key combinations to see result" << std::endl;
-    std::cout << "To quit press <CTRL+C>" << std::endl;
+    std::println("Welcome to STDIO Reader!");
+    std::println("Press various key combinations to see result");
+    std::println("To quit press <CTRL+C>");
 
     auto io = std::make_unique<StandardIO>();
 
     for (;;) {
         auto key = io->getKey();
-        std::cout << key.info() << std::endl;
+        std::println("{}", key.info());
         if (key == Key::Ctrl('c')) {
             break;
         }

@@ -56,12 +56,11 @@ cmdly/
 
 ## 依赖
 
-| 包名                                                        | 版本     | 是否必需   | 用途                        |
-| ----------------------------------------------------------- | -------- | ---------- | --------------------------- |
-| [`fmtlib.fmt`](https://fmt.dev)                             | `12.2.1` | 是         | 字符串格式化以及 `fmt` 模块 |
-| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | 仅用于测试 | 测试用例                    |
+| 包名                                                        | 版本     | 是否必需   | 用途     |
+| ----------------------------------------------------------- | -------- | ---------- | -------- |
+| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | 仅用于测试 | 测试用例 |
 
-这两个依赖均由 mcpp 解决，不涉及 CMake、vcpkg 或系统包步骤。
+格式化使用 C++23 标准库（`std::format`、`std::print`），因此没有运行时依赖；`mcpplibs.mtest` 由 mcpp 为 `mcpp test` 解析，不涉及 CMake、vcpkg 或系统包步骤。
 
 ## 构建
 
@@ -112,15 +111,15 @@ import skl.cmdly;
 using namespace skl::cmdly;
 
 int main() {
-    std::cout << "Welcome to STDIO Reader!\n";
-    std::cout << "Press various key combinations to see result\n";
-    std::cout << "To quit press <CTRL+C>\n";
+    std::println("Welcome to STDIO Reader!");
+    std::println("Press various key combinations to see result");
+    std::println("To quit press <CTRL+C>");
 
     auto io = std::make_unique<StandardIO>();
 
     for (;;) {
         auto key = io->getKey();
-        std::cout << key.info() << std::endl;
+        std::println("{}", key.info());
         if (key == Key::Ctrl('c')) break;
     }
 
@@ -140,17 +139,17 @@ int main() {
     const auto terminal = std::make_unique<Terminal>();
 
     if (terminal->io()->isInteractive()) {
-        std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
+        std::println("Welcome to Basic Console!");
+        std::println("To quit type \"exit\" or press <CTRL+D>");
     }
 
     for (;;) {
         auto line = terminal->readLine("console> ");
         if (terminal->endOfInput() && line.empty()) break;
 
-        std::cout << "line=" << line << std::endl;
+        std::println("line={}", line);
         if (line == "exit") {
-            std::cout << "bye!" << std::endl;
+            std::println("bye!");
             break;
         }
     }
@@ -174,7 +173,7 @@ int main() {
     const auto terminal = std::make_unique<Terminal>(io, history, completion);
 
     if (io->isInteractive()) {
-        std::cout << "Welcome to Advanced Console!" << std::endl;
+        std::println("Welcome to Advanced Console!");
     }
 
     terminal->setPromptStyle(TextStyle(Color::Green));
@@ -322,8 +321,8 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 | 分区                      | 内容                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | `skl.cmdly:exception`     | `CmdlyError`、`IOError`、`CursorError`，以及 `std::error_code`                 |
-| `skl.cmdly:formatter`     | 用于 fmt 的 `StringLikeFormatter`                                              |
-| `skl.cmdly:string`        | 小字符串处理辅助函数（`format`、`replace`、`trim`）                            |
+| `skl.cmdly:formatter`     | 用于 `std::format` 的 `StringLikeFormatter`                                    |
+| `skl.cmdly:string`        | 去除空白的辅助函数（`ltrim`、`rtrim`、`trim`）                                 |
 | `skl.cmdly:utf8`          | UTF-8 解码以及字符簇与显示宽度相关的辅助函数                                   |
 | `skl.cmdly:key`           | `Key` 以及内置的键常量                                                         |
 | `skl.cmdly:key_decoder`   | `KeyDecoder`（转义序列、UTF-8、带括号的粘贴内容）                              |

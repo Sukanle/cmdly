@@ -52,12 +52,11 @@ cmdly/
 
 ## Dependencies
 
-| Package                                                     | Version  | Required   | Used for                               |
-| ----------------------------------------------------------- | -------- | ---------- | -------------------------------------- |
-| [`fmtlib.fmt`](https://fmt.dev)                             | `12.2.1` | yes        | string formatting and the `fmt` module |
-| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | tests only | test cases                             |
+| Package                                                     | Version  | Required   | Used for   |
+| ----------------------------------------------------------- | -------- | ---------- | ---------- |
+| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | tests only | test cases |
 
-Both are resolved by mcpp; there is no CMake, vcpkg or system package step.
+Formatting uses the C++23 standard library (`std::format`, `std::print`), so there is no runtime dependency. `mcpplibs.mtest` is resolved by mcpp for `mcpp test`; there is no CMake, vcpkg or system package step.
 
 ## Building
 
@@ -108,15 +107,15 @@ import skl.cmdly;
 using namespace skl::cmdly;
 
 int main() {
-    std::cout << "Welcome to STDIO Reader!\n";
-    std::cout << "Press various key combinations to see result\n";
-    std::cout << "To quit press <CTRL+C>\n";
+    std::println("Welcome to STDIO Reader!");
+    std::println("Press various key combinations to see result");
+    std::println("To quit press <CTRL+C>");
 
     auto io = std::make_unique<StandardIO>();
 
     for (;;) {
         auto key = io->getKey();
-        std::cout << key.info() << std::endl;
+        std::println("{}", key.info());
         if (key == Key::Ctrl('c')) break;
     }
 
@@ -136,17 +135,17 @@ int main() {
     const auto terminal = std::make_unique<Terminal>();
 
     if (terminal->io()->isInteractive()) {
-        std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
+        std::println("Welcome to Basic Console!");
+        std::println("To quit type \"exit\" or press <CTRL+D>");
     }
 
     for (;;) {
         auto line = terminal->readLine("console> ");
         if (terminal->endOfInput() && line.empty()) break;
 
-        std::cout << "line=" << line << std::endl;
+        std::println("line={}", line);
         if (line == "exit") {
-            std::cout << "bye!" << std::endl;
+            std::println("bye!");
             break;
         }
     }
@@ -170,7 +169,7 @@ int main() {
     const auto terminal = std::make_unique<Terminal>(io, history, completion);
 
     if (io->isInteractive()) {
-        std::cout << "Welcome to Advanced Console!" << std::endl;
+        std::println("Welcome to Advanced Console!");
     }
 
     terminal->setPromptStyle(TextStyle(Color::Green));
@@ -318,8 +317,8 @@ Print banners only when `io->isInteractive()` is true.
 | Partition                 | Contents                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | `skl.cmdly:exception`     | `CmdlyError`, `IOError`, `CursorError` with `std::error_code`                  |
-| `skl.cmdly:formatter`     | `StringLikeFormatter` for fmt                                                  |
-| `skl.cmdly:string`        | small string helpers (`format`, `replace`, `trim`)                             |
+| `skl.cmdly:formatter`     | `StringLikeFormatter` for `std::format`                                        |
+| `skl.cmdly:string`        | trim helpers (`ltrim`, `rtrim`, `trim`)                                        |
 | `skl.cmdly:utf8`          | UTF-8 decoding, cluster and display-width helpers                              |
 | `skl.cmdly:key`           | `Key` and the built-in key constants                                           |
 | `skl.cmdly:key_decoder`   | `KeyDecoder` (escape sequences, UTF-8, bracketed paste)                        |

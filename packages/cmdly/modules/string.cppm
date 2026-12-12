@@ -11,32 +11,6 @@ import std.compat;
 
 export namespace skl::cmdly::string {
 
-template<typename T>
-inline void format_helper(std::ostringstream &oss, std::string_view &str, const T &value) {
-    const std::size_t openBracket = str.find('{');
-    if (openBracket == std::string::npos) {
-        return;
-    }
-    const std::size_t closeBracket = str.find('}', openBracket + 1);
-    if (closeBracket == std::string::npos) {
-        return;
-    }
-    oss << str.substr(0, openBracket) << value;
-    str = str.substr(closeBracket + 1);
-}
-
-template<typename... Targs>
-inline std::string format(std::string_view str, Targs... args) {
-    std::ostringstream oss;
-    (format_helper(oss, str, args), ...);
-    oss << str;
-    return oss.str();
-}
-
-inline std::string replace(const std::string &s, const std::string &search, const std::string &replace) {
-    return std::regex_replace(s, std::regex(search), replace);
-}
-
 inline std::string &ltrim(std::string &s, const char *t = " \t\n\r") {
     s.erase(0, s.find_first_not_of(t));
     return s;

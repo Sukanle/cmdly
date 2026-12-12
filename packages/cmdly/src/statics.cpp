@@ -8,7 +8,6 @@
 module skl.cmdly;
 
 import std.compat;
-import fmt;
 
 namespace skl::cmdly {
 

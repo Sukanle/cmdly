@@ -8,38 +8,37 @@
 module skl.cmdly;
 
 import std.compat;
-import fmt;
 
 namespace skl::cmdly {
 
 Terminal::Terminal(const std::shared_ptr<IO> &io, const std::shared_ptr<History> &history,
     const std::shared_ptr<Completion> &completion)
-    : io_(io)
-    , history_(history)
-    , completion_(completion) {
+    : _io(io)
+    , _history(history)
+    , _completion(completion) {
     registerDefaultKeyListeners();
     registerDefaultLineEnteredListeners();
 }
 
-const std::shared_ptr<IO> &Terminal::io() { return io_; }
+const std::shared_ptr<IO> &Terminal::io() { return _io; }
 
-const std::shared_ptr<History> &Terminal::history() { return history_; }
+const std::shared_ptr<History> &Terminal::history() { return _history; }
 
-const std::shared_ptr<Completion> &Terminal::completion() { return completion_; }
+const std::shared_ptr<Completion> &Terminal::completion() { return _completion; }
 
 void Terminal::onKeyPressed(const Key &key, const KeyPressedListener::FunctionType &handler) {
     addKeyPressedListener(key, std::make_shared<KeyPressedListenerFunctionWrapper>(handler));
 }
 
 void Terminal::addKeyPressedListener(const Key &key, const std::shared_ptr<KeyPressedListener> &listener) {
-    key_pressed_listeners_[key].push_back(listener);
+    _key_pressed_listeners[key].push_back(listener);
 }
 
 void Terminal::removeKeyPressedListeners(const Key &key) {
-    if (key_pressed_listeners_.count(key) == 0) {
+    if (_key_pressed_listeners.count(key) == 0) {
         return;
     }
-    key_pressed_listeners_[key].clear();
+    _key_pressed_listeners[key].clear();
 }
 
 void Terminal::onLineChanged(const LineChangedListener::FunctionType &handler) {
@@ -47,35 +46,35 @@ void Terminal::onLineChanged(const LineChangedListener::FunctionType &handler) {
 }
 
 void Terminal::addLineChangedListener(const std::shared_ptr<LineChangedListener> &listener) {
-    line_changed_listeners_.push_back(listener);
+    _line_changed_listeners.push_back(listener);
 }
 
-void Terminal::removeLineChangedListeners() { line_changed_listeners_.clear(); }
+void Terminal::removeLineChangedListeners() { _line_changed_listeners.clear(); }
 
 void Terminal::onLineEntered(const LineEnteredListener::FunctionType &handler) {
     addLineEnteredListener(std::make_shared<LineEnteredListenerFunctionWrapper>(handler));
 }
 
 void Terminal::addLineEnteredListener(const std::shared_ptr<LineEnteredListener> &listener) {
-    line_entered_listeners_.push_back(listener);
+    _line_entered_listeners.push_back(listener);
 }
 
-void Terminal::removeLineEnteredListeners() { line_entered_listeners_.clear(); }
+void Terminal::removeLineEnteredListeners() { _line_entered_listeners.clear(); }
 
-void Terminal::setPromptStyle(const TextStyle &style) { prompt_style_ = style; }
+void Terminal::setPromptStyle(const TextStyle &style) { _prompt_style = style; }
 
-const TextStyle &Terminal::getPromptStyle() const { return prompt_style_; }
+const TextStyle &Terminal::getPromptStyle() const { return _prompt_style; }
 
-void Terminal::setLineStyle(const TextStyle &style) { line_style_ = style; }
+void Terminal::setLineStyle(const TextStyle &style) { _line_style = style; }
 
-const TextStyle &Terminal::getLineStyle() const { return line_style_; }
+const TextStyle &Terminal::getLineStyle() const { return _line_style; }
 
 void Terminal::setCursorStyle(const CursorStyle &style) {
-    cursor_style_ = style;
-    if (io_->isInteractive()) *io_ << cursor_style_.str();
+    _cursor_style = style;
+    if (_io->isInteractive()) _io->write(_cursor_style.str());
 }
 
-const CursorStyle &Terminal::getCursorStyle() { return cursor_style_; }
+const CursorStyle &Terminal::getCursorStyle() { return _cursor_style; }
 
 void Terminal::resetStyle() {
     setPromptStyle(TextStyle::Default);
@@ -84,42 +83,36 @@ void Terminal::resetStyle() {
 }
 
 void Terminal::run(const std::string &prompt) {
-    for (;;) {
+    while (true) {
         auto result = readLineWithStatus(prompt);
-        if (result.status == ReadLineStatus::EndOfFile) break;
-        if (result.status == ReadLineStatus::Interrupted) continue;
+        if (result.status == ReadLineStatus::ENDOFILE) break;
+        if (result.status == ReadLineStatus::INTERRUPTED) continue;
         auto content = string::trim(result.text);
         const auto cmd_status = handleLineEntered(content);
-        if (cmd_status == LineEnteredListener::Status::CONTINUE) {
-            continue;
-        }
-        if (cmd_status == LineEnteredListener::Status::BREAK) {
-            break;
-        }
+        if (cmd_status == LineEnteredListener::Status::CONTINUE) continue;
+        if (cmd_status == LineEnteredListener::Status::BREAK) break;
     }
 }
 
 std::string Terminal::readLine(const std::string &prompt) { return readLineWithStatus(prompt).text; }
 
 Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt) {
-    if (!io_->isInteractive()) {
-        if (input_eof_) return {ReadLineStatus::EndOfFile, ""};
+    if (!_io->isInteractive()) {
+        if (_input_eof) return {ReadLineStatus::ENDOFILE, ""};
         std::string content;
-        for (;;) {
-            const auto key = io_->getKey();
+        while (true) {
+            const auto key = _io->getKey();
             if (key == Key::EndOfFile) {
-                input_eof_ = true;
+                _input_eof = true;
                 break;
             }
             if (key == Key::Enter || key == Key('\n')) break;
-            if (key.isPrintable()) {
-                content += key.text().empty() ? std::string(1, key.code()) : key.text();
-            }
+            if (key.isPrintable()) content += key.text().empty() ? std::string(1, key.code()) : key.text();
         }
-        history_->insert(content);
-        history_->rewind();
-        if (input_eof_ && content.empty()) return {ReadLineStatus::EndOfFile, ""};
-        return {ReadLineStatus::Accepted, content};
+        _history->insert(content);
+        _history->rewind();
+        if (_input_eof && content.empty()) return {ReadLineStatus::ENDOFILE, ""};
+        return {ReadLineStatus::ACCEPTED, content};
     }
 
     // Keep raw mode active throughout the interactive edit, even if a listener throws.
@@ -130,10 +123,10 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
             io.beginSession();
         }
         ~SessionScope() { io.endSession(); }
-    } session(*io_);
-    Line line(prompt, prompt_style_, line_style_, io_);
-    line.setHighlighter(highlighter_);
-    Cursor cursor(line, io_);
+    } session(*_io);
+    Line line(prompt, _prompt_style, _line_style, _io);
+    line.setHighlighter(_highlighter);
+    Cursor cursor(line, _io);
     std::string content;
     bool searching = false;
     std::string search_query;
@@ -142,19 +135,19 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
     std::size_t search_index = 0;
 
     line.setSuggestionProvider([&](const std::string &text, const std::size_t offset) {
-        if (!autosuggestions_enabled_ || searching || text.empty() || offset != text.size()) return std::string{};
-        for (const auto &entry : history_->lines()) {
+        if (!_autosuggestions_enabled || searching || text.empty() || offset != text.size()) return std::string{};
+        for (const auto &entry : _history->lines())
             if (entry.size() > text.size() && entry.starts_with(text)) return entry.substr(text.size());
-        }
+
         return std::string{};
     });
 
     const auto refreshSearch = [&]() {
-        const bool found = search_index < history_->length();
+        const bool found = search_index < _history->length();
         const std::string search_prompt =
             std::string(found ? "(reverse-i-search)`" : "(failed reverse-i-search)`") + search_query + "': ";
         line.setPrompt(search_prompt);
-        line.setContent(found ? history_->lines()[search_index] : "");
+        line.setContent(found ? _history->lines()[search_index] : "");
         line.setCursorOffset(line.content().size(), false);
         line.update();
     };
@@ -163,69 +156,65 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
         searching = false;
         const std::string selected = line.content();
         line.setPrompt(prompt);
-        line.setContent(accept && search_index < history_->length() ? selected : saved_content);
-        line.setCursorOffset(accept && search_index < history_->length() ? line.content().size() : saved_offset, false);
+        line.setContent(accept && search_index < _history->length() ? selected : saved_content);
+        line.setCursorOffset(accept && search_index < _history->length() ? line.content().size() : saved_offset, false);
         line.update();
-        history_->rewind();
+        _history->rewind();
     };
 
     for (;;) {
-        auto key = io_->getKey();
+        auto key = _io->getKey();
         const bool is_kill =
             key == Key::Ctrl('w') || key == Key::Ctrl('u') || key == Key::Ctrl('k') || key == Key::Alt('d');
-        if (!is_kill) last_kill_ = false;
-        if (key != Key::Tab) completion_->resetTabCounter();
+        if (!is_kill) _last_kill = false;
+        if (key != Key::Tab) _completion->resetTabCounter();
 
         if (key == Key::Ctrl('c')) {
             line.setSuggestionProvider({});
             writeText("^C\n");
-            history_->rewind();
-            return {ReadLineStatus::Interrupted, ""};
+            _history->rewind();
+            return {ReadLineStatus::INTERRUPTED, ""};
         }
         if (key == Key::EndOfFile) {
             line.setSuggestionProvider({});
             writeText("\n");
-            input_eof_ = true;
-            history_->rewind();
-            return {ReadLineStatus::EndOfFile, ""};
+            _input_eof = true;
+            _history->rewind();
+            return {ReadLineStatus::ENDOFILE, ""};
         }
 
         if (key.isPaste()) {
-            if (searching) {
-                finishSearch(false);
-            }
+            if (searching) finishSearch(false);
             if (!key.text().empty()) {
                 cursor.putText(key.text());
-                history_->rewind();
+                _history->rewind();
                 content = line.content();
-                if (handleLineChanged(content, line, cursor) == LineChangedListener::Status::BREAK) {
-                    break;
-                }
+                if (handleLineChanged(content, line, cursor) == LineChangedListener::Status::BREAK) break;
             }
             continue;
         }
 
         if (searching) {
             if (key == Key::Ctrl('r')) {
-                const std::size_t next = search_index < history_->length()
-                                           ? history_->find(search_query, search_index + 1)
-                                           : history_->length();
-                if (next < history_->length() && next != search_index) {
+                const std::size_t next = search_index < _history->length()
+                                           ? _history->find(search_query, search_index + 1)
+                                           : _history->length();
+                if (next < _history->length() && next != search_index) {
                     search_index = next;
                     refreshSearch();
-                } else {
+                } else
                     bell();
-                }
+
                 continue;
             }
             if (key == Key::Backspace) {
                 if (!search_query.empty()) {
                     search_query.erase(utf8::previous(search_query, search_query.size()));
-                    search_index = history_->find(search_query);
+                    search_index = _history->find(search_query);
                     refreshSearch();
-                } else {
+                } else
                     bell();
-                }
+
                 continue;
             }
             if (key == Key::Esc || key == Key::Ctrl('g') || key == Key::Ctrl('c')) {
@@ -238,13 +227,11 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
                 || key == Key::Home
                 || key == Key::End) {
                 finishSearch(true);
-                if (key != Key::Enter) {
-                    continue;
-                }
+                if (key != Key::Enter) continue;
             } else if (key.isPrintable()) {
                 const std::string text = key.text().empty() ? std::string(1, key.code()) : key.text();
                 search_query += text;
-                search_index = history_->find(search_query);
+                search_index = _history->find(search_query);
                 refreshSearch();
                 continue;
             } else {
@@ -256,7 +243,7 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
             saved_content = line.content();
             saved_offset = line.cursorOffset();
             search_query.clear();
-            search_index = history_->find(search_query);
+            search_index = _history->find(search_query);
             refreshSearch();
             continue;
         }
@@ -264,13 +251,13 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
         if (key == Key::Ctrl('d')) {
             if (line.content().empty()) {
                 writeText("\n");
-                input_eof_ = true;
-                history_->rewind();
-                return {ReadLineStatus::EndOfFile, ""};
+                _input_eof = true;
+                _history->rewind();
+                return {ReadLineStatus::ENDOFILE, ""};
             }
-            if (line.cursorOffset() == line.content().size()) {
+            if (line.cursorOffset() == line.content().size())
                 bell();
-            } else {
+            else {
                 cursor.deleteChar();
                 content = line.content();
                 if (handleLineChanged(content, line, cursor) == LineChangedListener::Status::BREAK) break;
@@ -294,79 +281,67 @@ Terminal::ReadLineResult Terminal::readLineWithStatus(const std::string &prompt)
         if (key_status == KeyPressedListener::Status::CONTINUE) {
             if (content != line.content()) {
                 content = line.content();
-                if (handleLineChanged(content, line, cursor) == LineChangedListener::Status::BREAK) {
-                    break;
-                }
+                if (handleLineChanged(content, line, cursor) == LineChangedListener::Status::BREAK) break;
             }
             continue;
         }
-        if (key_status == KeyPressedListener::Status::BREAK) {
-            break;
-        }
+        if (key_status == KeyPressedListener::Status::BREAK) break;
 
         if (key.isPrintable()) {
-            if (!key.text().empty()) {
+            if (!key.text().empty())
                 cursor.putText(key.text());
-            } else {
+            else
                 cursor.putChar(key.code());
-            }
-            if (history_->isManipulated()) {
-                history_->rewind();
-            }
+
+            if (_history->isManipulated()) _history->rewind();
         }
 
-        if (content == line.content()) {
-            continue;
-        }
+        if (content == line.content()) continue;
 
         content = line.content();
         const auto line_status = handleLineChanged(content, line, cursor);
-        if (line_status == LineChangedListener::Status::CONTINUE) {
-            continue;
-        }
-        if (line_status == LineChangedListener::Status::BREAK) {
-            break;
-        }
+        if (line_status == LineChangedListener::Status::CONTINUE) continue;
+        if (line_status == LineChangedListener::Status::BREAK) break;
     }
 
     content = line.content();
-    history_->insert(content);
-    history_->rewind();
+    _history->insert(content);
+    _history->rewind();
 
-    return {ReadLineStatus::Accepted, content};
+    return {ReadLineStatus::ACCEPTED, content};
 }
 
 void Terminal::writeText(const std::string &text, const TextStyle &text_style) const {
-    if (text_style == TextStyle::Default || !io_->isInteractive()) {
-        *io_ << text;
+    if (text_style == TextStyle::Default || !_io->isInteractive()) {
+        _io->write(text);
         return;
     }
-    *io_ << text_style.str() << text << "\033[m";
+    _io->print("{}{}\033[m", text_style.str(), text);
 }
 
-void Terminal::bell() const { *io_ << "\a"; }
+void Terminal::bell() const { _io->write("\a"); }
 
-void Terminal::clearCurrentLine() const { *io_ << "\033[K"; }
+void Terminal::clearCurrentLine() const { _io->write("\033[K"); }
 
 void Terminal::killText(const Cursor &cursor, const std::size_t start, const std::size_t end, const bool backward) {
     const auto removed = cursor.removeText(start, end);
     if (removed.empty()) return;
-    if (!last_kill_)
-        kill_buffer_ = removed;
+    if (!_last_kill)
+        _kill_buffer = removed;
     else if (backward)
-        kill_buffer_.insert(0, removed);
+        _kill_buffer.insert(0, removed);
     else
-        kill_buffer_ += removed;
-    last_kill_ = true;
+        _kill_buffer += removed;
+    _last_kill = true;
 }
 
 void Terminal::yankText(const Cursor &cursor) {
-    if (!kill_buffer_.empty()) cursor.putText(kill_buffer_);
+    if (!_kill_buffer.empty()) cursor.putText(_kill_buffer);
 }
 
 Terminal::Size Terminal::getSize() const {
     Terminal::Size terminal_size{};
-    io_->getWindowSize(&terminal_size.cols, &terminal_size.rows);
+    _io->getWindowSize(&terminal_size.cols, &terminal_size.rows);
     return terminal_size;
 }
 
@@ -450,9 +425,7 @@ void Terminal::registerDefaultKeyListeners() {
 
     onKeyPressed(Key::ArrowUp, [](const Key &, Line &line, const Cursor &cursor, Terminal &terminal) {
         const auto history = terminal.history();
-        if (!history->isManipulated()) {
-            history->setTopLine(line.content());
-        }
+        if (!history->isManipulated()) history->setTopLine(line.content());
         const auto content = history->next();
         line.setContent(content);
         line.update();
@@ -480,7 +453,7 @@ void Terminal::registerDefaultKeyListeners() {
         return KeyPressedListener::Status::OK;
     });
 
-    addKeyPressedListener(Key::Tab, completion_);
+    addKeyPressedListener(Key::Tab, _completion);
 }
 
 void Terminal::registerDefaultLineEnteredListeners() {
@@ -497,7 +470,7 @@ void Terminal::registerDefaultLineEnteredListeners() {
                     i++;
                     continue;
                 }
-                terminal.writeText(string::format("[{}] {}\n", i++, line));
+                terminal.writeText(std::format("[{}] {}\n", i++, line));
             }
             return LineEnteredListener::Status::CONTINUE;
         }
@@ -505,25 +478,21 @@ void Terminal::registerDefaultLineEnteredListeners() {
         return LineEnteredListener::Status::OK;
     });
 
-    completion_->insert({"exit", "history"});
+    _completion->insert({"exit", "history"});
 }
 
 KeyPressedListener::Status Terminal::handleKeyPressed(const Key &key, Line &line, Cursor &cursor) {
-    if (key_pressed_listeners_.count(key)) {
-        for (const auto &listener : key_pressed_listeners_[key]) {
+    if (_key_pressed_listeners.count(key)) {
+        for (const auto &listener : _key_pressed_listeners[key]) {
             const auto status = listener->invoke(key, line, cursor, *this);
-            if (status != KeyPressedListener::Status::OK) {
-                return status;
-            }
+            if (status != KeyPressedListener::Status::OK) return status;
         }
     }
 
-    if (key_pressed_listeners_.count(Key::Any)) {
-        for (const auto &listener : key_pressed_listeners_[Key::Any]) {
+    if (_key_pressed_listeners.count(Key::Any)) {
+        for (const auto &listener : _key_pressed_listeners[Key::Any]) {
             const auto status = listener->invoke(key, line, cursor, *this);
-            if (status != KeyPressedListener::Status::OK) {
-                return status;
-            }
+            if (status != KeyPressedListener::Status::OK) return status;
         }
     }
 
@@ -531,22 +500,18 @@ KeyPressedListener::Status Terminal::handleKeyPressed(const Key &key, Line &line
 }
 
 LineChangedListener::Status Terminal::handleLineChanged(const std::string &content, Line &line, Cursor &cursor) {
-    for (const auto &listener : line_changed_listeners_) {
+    for (const auto &listener : _line_changed_listeners) {
         const auto status = listener->invoke(content, line, cursor, *this);
-        if (status != LineChangedListener::Status::OK) {
-            return status;
-        }
+        if (status != LineChangedListener::Status::OK) return status;
     }
 
     return LineChangedListener::Status::OK;
 }
 
 LineEnteredListener::Status Terminal::handleLineEntered(const std::string &content) {
-    for (const auto &listener : line_entered_listeners_) {
+    for (const auto &listener : _line_entered_listeners) {
         const auto status = listener->invoke(content, *this);
-        if (status != LineEnteredListener::Status::OK) {
-            return status;
-        }
+        if (status != LineEnteredListener::Status::OK) return status;
     }
     return LineEnteredListener::Status::OK;
 }

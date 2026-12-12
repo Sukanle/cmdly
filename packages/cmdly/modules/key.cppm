@@ -10,7 +10,6 @@ export module skl.cmdly:key;
 import std.compat;
 import :formatter;
 import :utf8;
-import fmt;
 
 export namespace skl::cmdly {
 
@@ -96,33 +95,31 @@ public:
     }
 
     [[nodiscard]] std::string info() const {
-        std::ostringstream oss;
-
-        oss << "<Key ";
+        std::string text = "<Key ";
         if (special_) {
-            oss << "sequence=\"";
-            for (auto &c : sequence_) {
+            text += "sequence=\"";
+            for (const char c : sequence_) {
                 if (std::isprint(static_cast<unsigned char>(c))) {
-                    oss << c;
+                    text += c;
                 } else if (c == '\033') {
-                    oss << "^";
+                    text += '^';
                 } else {
-                    oss << "\\" << int(c);
+                    std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(c));
                 }
             }
-            oss << "\"";
+            text += '"';
         } else {
-            oss << "code=\"";
+            text += "code=\"";
             if (std::isprint(static_cast<unsigned char>(code_))) {
-                oss << code_;
+                text += code_;
             } else {
-                oss << "\\" << int(code_);
+                std::format_to(std::back_inserter(text), "\\{}", static_cast<int>(code_));
             }
-            oss << "\"";
+            text += '"';
         }
-        oss << ">";
+        text += '>';
 
-        return oss.str();
+        return text;
     }
 
     friend bool operator<(const Key &key1, const Key &key2) { return key1.str() < key2.str(); }
@@ -132,11 +129,6 @@ public:
     }
 
     friend bool operator!=(const Key &key1, const Key &key2) { return !(key1 == key2); }
-
-    friend std::ostream &operator<<(std::ostream &out, const Key &key) {
-        out << key.str();
-        return out;
-    }
 
 private:
     char code_;
@@ -150,5 +142,5 @@ private:
 
 export {
     template<>
-    struct fmt::formatter<skl::cmdly::Key> : skl::cmdly::StringLikeFormatter<skl::cmdly::Key> {};
+    struct std::formatter<skl::cmdly::Key, char> : skl::cmdly::StringLikeFormatter<skl::cmdly::Key> {};
 }

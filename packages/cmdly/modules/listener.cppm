@@ -21,7 +21,7 @@ public:
     enum class Status {
         OK,
         CONTINUE,
-        BREAK
+        BREAK,
     };
 
     virtual ~Listener() = default;

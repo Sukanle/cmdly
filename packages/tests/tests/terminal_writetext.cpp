@@ -42,10 +42,9 @@ UTest styled_text{"writeText wraps styled text in escape sequences", [] {
 
                       terminal.writeText("some text", skl::cmdly::TextStyle(skl::cmdly::Color::Red));
 
-                      expect(eq(io->writes.size(), 3u));
-                      expect(eq(io->writes[0], "\033[38;5;1m"));
-                      expect(eq(io->writes[1], "some text"));
-                      expect(eq(io->writes[2], "\033[m"));
+                      // The style, the text and the terminator are one formatted write.
+                      expect(fatal(eq(io->writes.size(), 1u)));
+                      expect(eq(io->writes.front(), "\033[38;5;1msome text\033[m"));
                   }};
 
 UTest size{"getSize asks the IO for the window size", [] {

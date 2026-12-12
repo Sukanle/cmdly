@@ -14,8 +14,8 @@ int main() {
     const auto terminal = std::make_unique<Terminal>();
 
     if (terminal->io()->isInteractive()) {
-        std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
+        std::println("Welcome to Basic Console!");
+        std::println("To quit type \"exit\" or press <CTRL+D>");
     }
 
     for (;;) {
@@ -24,9 +24,9 @@ int main() {
             break;
         }
 
-        std::cout << "line=" << line << std::endl;
+        std::println("line={}", line);
         if (line == "exit") {
-            std::cout << "bye!" << std::endl;
+            std::println("bye!");
             break;
         }
     }

@@ -84,19 +84,18 @@ public:
     virtual void write(const std::string &data) const = 0;
     virtual void getWindowSize(std::size_t *cols, std::size_t *rows) const = 0;
 
-    const IO &operator<<(const Key &key) const {
-        write(key.str());
-        return *this;
-    }
-
-    const IO &operator<<(const std::string &s) const {
-        write(s);
-        return *this;
-    }
-
-    const IO &operator<<(const std::uint32_t v) const {
-        write(std::to_string(v));
-        return *this;
+    /**
+     * Writes one formatted message.
+     *
+     * Equivalent to `write(std::format(format, args...))`, so the format string
+     * is checked at compile time and any type with a fmt formatter can be
+     * written directly:
+     *
+     *   io.print("{} {} at {:03}", key, style, row);
+     */
+    template<typename... Args>
+    void print(std::format_string<Args...> format, Args &&...args) const {
+        write(std::format(format, std::forward<Args>(args)...));
     }
 }; /* End of class IO */
 

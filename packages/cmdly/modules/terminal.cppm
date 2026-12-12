@@ -22,9 +22,9 @@ export namespace skl::cmdly {
 class Terminal {
 public:
     enum class ReadLineStatus {
-        Accepted,
-        Interrupted,
-        EndOfFile
+        ACCEPTED,
+        INTERRUPTED,
+        ENDOFILE,
     };
 
     struct Size {
@@ -64,14 +64,14 @@ public:
     void setCursorStyle(const CursorStyle &style);
     const CursorStyle &getCursorStyle();
     void resetStyle();
-    void setAutosuggestionsEnabled(bool enabled) { autosuggestions_enabled_ = enabled; }
-    [[nodiscard]] bool autosuggestionsEnabled() const { return autosuggestions_enabled_; }
-    void setHighlighter(Highlighter highlighter) { highlighter_ = std::move(highlighter); }
+    void setAutosuggestionsEnabled(bool enabled) { _autosuggestions_enabled = enabled; }
+    [[nodiscard]] bool autosuggestionsEnabled() const { return _autosuggestions_enabled; }
+    void setHighlighter(Highlighter highlighter) { _highlighter = std::move(highlighter); }
 
     void run(const std::string &prompt);
     std::string readLine(const std::string &prompt);
     ReadLineResult readLineWithStatus(const std::string &prompt);
-    [[nodiscard]] bool endOfInput() const { return input_eof_; }
+    [[nodiscard]] bool endOfInput() const { return _input_eof; }
     void writeText(const std::string &text, const TextStyle &text_style = TextStyle::Default) const;
 
     void bell() const;
@@ -81,20 +81,20 @@ public:
     [[nodiscard]] Terminal::Size getSize() const;
 
 protected:
-    std::shared_ptr<IO> io_;
-    std::shared_ptr<History> history_;
-    std::shared_ptr<Completion> completion_;
-    std::map<Key, std::vector<std::shared_ptr<KeyPressedListener>>> key_pressed_listeners_;
-    std::vector<std::shared_ptr<LineChangedListener>> line_changed_listeners_;
-    std::vector<std::shared_ptr<LineEnteredListener>> line_entered_listeners_;
-    TextStyle prompt_style_;
-    TextStyle line_style_;
-    CursorStyle cursor_style_;
-    bool input_eof_ = false;
-    std::string kill_buffer_;
-    bool last_kill_ = false;
-    bool autosuggestions_enabled_ = true;
-    Highlighter highlighter_ = highlighters::none;
+    std::shared_ptr<IO> _io;
+    std::shared_ptr<History> _history;
+    std::shared_ptr<Completion> _completion;
+    std::map<Key, std::vector<std::shared_ptr<KeyPressedListener>>> _key_pressed_listeners;
+    std::vector<std::shared_ptr<LineChangedListener>> _line_changed_listeners;
+    std::vector<std::shared_ptr<LineEnteredListener>> _line_entered_listeners;
+    TextStyle _prompt_style;
+    TextStyle _line_style;
+    CursorStyle _cursor_style;
+    bool _input_eof = false;
+    std::string _kill_buffer;
+    bool _last_kill = false;
+    bool _autosuggestions_enabled = true;
+    Highlighter _highlighter = highlighters::none;
 
     void registerDefaultKeyListeners();
     void registerDefaultLineEnteredListeners();

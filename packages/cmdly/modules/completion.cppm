@@ -18,9 +18,9 @@ class Completion : public KeyPressedListener {
 public:
     struct Context {
         std::string line;
-        std::size_t cursor;
-        std::size_t token_start;
-        std::size_t token_end;
+        size_t cursor;
+        size_t token_start;
+        size_t token_end;
         std::string prefix;
     }; /* End of struct Context */
 
@@ -28,24 +28,18 @@ public:
 
     struct SearchResult {
         std::vector<std::string> words;
-        std::size_t smallest_word_length;
-        std::size_t longest_word_length;
+        size_t smallest_word_length;
+        size_t longest_word_length;
         std::string longest_common_prefix;
 
-        SearchResult()
-            : smallest_word_length(0)
-            , longest_word_length(0) {}
+        SearchResult();
 
-        explicit SearchResult(const std::vector<std::string> &words_, std::size_t longest_word_length_,
-            std::string longest_common_prefix_)
-            : words(words_)
-            , smallest_word_length(0)
-            , longest_word_length(longest_word_length_)
-            , longest_common_prefix(std::move(longest_common_prefix_)) {}
+        explicit SearchResult(
+            const std::vector<std::string> &words_, size_t longest_word_length_, std::string longest_common_prefix_);
 
-        [[nodiscard]] std::size_t size() const { return words.size(); }
+        [[nodiscard]] size_t size() const;
 
-        [[nodiscard]] bool empty() const { return words.empty(); }
+        [[nodiscard]] bool empty() const;
     }; /* End of struct SearchResult */
 
     Completion();
@@ -58,8 +52,8 @@ public:
 
 protected:
     std::set<std::string> words_;
-    std::uint16_t key_tab_counter_;
-    std::uint16_t longest_word_length_;
+    uint16_t key_tab_counter_;
+    uint16_t longest_word_length_;
     ArgumentHandler argument_handler_;
 
     static std::shared_ptr<SearchResult> searchCandidates(
