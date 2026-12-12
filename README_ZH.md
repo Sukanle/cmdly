@@ -86,6 +86,12 @@ mcpp build -p cmdly.cmdly
 mcpp run -p cmdly-examples basic          # or: advanced, stdio-reader
 ```
 
+在 Linux 上可以用 Zig 对 Windows 分支做类型检查（不需要 Windows SDK）：
+
+```sh
+./scripts/check-windows-cross.sh
+```
+
 ## 使用模块
 
 将该包添加到 mcpp 项目中：

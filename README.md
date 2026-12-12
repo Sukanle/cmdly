@@ -82,6 +82,12 @@ Running an example:
 mcpp run -p cmdly-examples basic          # or: advanced, stdio-reader
 ```
 
+The Windows branches can be type-checked on Linux with Zig (no Windows SDK needed):
+
+```sh
+./scripts/check-windows-cross.sh
+```
+
 ## Using the module
 
 Add the package to an mcpp project:
