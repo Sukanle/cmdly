@@ -86,7 +86,13 @@ mcpp build -p cmdly.cmdly
 mcpp run -p cmdly-examples basic          # or: advanced, stdio-reader
 ```
 
-在 Linux 上可以用 Zig 对 Windows 分支做类型检查（不需要 Windows SDK）：
+在 Linux 主机上可以直接交叉编译 Windows 目标：
+
+```sh
+mcpp build --target x86_64-windows-gnu --toolchain llvm@23.1.3
+```
+
+也可以用 Zig 对 Windows 分支做类型检查（不需要 Windows SDK）：
 
 ```sh
 ./scripts/check-windows-cross.sh

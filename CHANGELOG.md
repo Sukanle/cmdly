@@ -13,6 +13,7 @@ The release that turns the fork into a C++23 module package built with mcpp.
 - `Key::Insert` and `Key::Menu`, decoded from `ESC [ 2 ~` and `ESC [ 29 ~`.
 - A lookup table in `KeyDecoder::complete()` replaces the chain of sequence comparisons.
 - `scripts/check-windows-cross.sh` type-checks the Windows branches with `zig c++ -target x86_64-windows-gnu` on a Linux host.
+- CI builds and tests on Linux, cross-builds the module graph for `x86_64-windows-gnu` with clang, and runs the Zig type-check.
 - UTF-8 helpers, key decoder, line renderer, highlighter and string helpers as separate module partitions.
 - Windows console backend in `StandardIO` (Win32 raw mode, `ReadFile` / `WriteFile`, window size via the console API).
 

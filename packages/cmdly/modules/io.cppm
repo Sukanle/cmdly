@@ -8,8 +8,15 @@
 module;
 
 #ifdef _WIN32
-#  include <IntSafe.h>
-#  ifdef STDIN_FILENO
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
+#  include <cstdio>
+#  ifndef STDIN_FILENO
 #    define STDIN_FILENO 0
 #  endif
 #  ifndef STDOUT_FILENO
