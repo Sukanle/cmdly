@@ -10,7 +10,7 @@ Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 
 
 - `Commercial-Ready`：Cmdly 是开源软件，可在商业项目中免费使用，因此非常适合个人及企业级应用。
 
-- `Easy Integration`：与现有项目的集成十分简单：只需在 C++23 模块项目中导入 `skl.cmdly` 模块，并将 `cmdly.cmdly` 添加为依赖项即可。
+- `Easy Integration`：与现有项目的集成十分简单：只需在 C++23 模块项目中导入 `skl.cmdly` 模块，并将 `skl.cmdly` 添加为依赖项即可。
 
 - `Simple API`：Cmdly 提供扎实的 API，帮助开发者轻松创建和定制界面，而命令的解析与执行仍由宿主应用（host application）负责。
 
@@ -48,7 +48,7 @@ cmdly/
 ├── mcpp.toml                 # workspace members
 ├── packages/
 │   ├── cmdly/
-│   │   ├── mcpp.toml         # the cmdly.cmdly package
+│   │   ├── mcpp.toml         # the skl.cmdly package
 │   │   ├── modules/          # one module partition per .cppm
 │   │   ├── src/              # implementation units of module skl.cmdly
 │   │   └── README.md
@@ -77,7 +77,7 @@ mcpp test           # the test suite
 若只需构建库：
 
 ```sh
-mcpp build -p cmdly.cmdly
+mcpp build -p skl.cmdly
 ```
 
 运行示例程序：
@@ -104,7 +104,7 @@ mcpp build --target x86_64-windows-gnu --toolchain llvm@23.1.3
 
 ```toml
 [dependencies]
-cmdly.cmdly = { path = "path/to/cmdly/packages/cmdly" }
+skl.cmdly = { path = "path/to/cmdly/packages/cmdly" }
 ```
 
 然后导入 umbrella 模块，或单个分区：

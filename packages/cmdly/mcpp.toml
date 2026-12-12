@@ -1,5 +1,5 @@
 [package]
-namespace = "cmdly"
+namespace = "skl"
 name = "cmdly"
 version = "2.0.0"
 description = "A readline/zle-style C++ line editor with history, completion and key bindings"

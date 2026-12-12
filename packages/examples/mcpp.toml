@@ -6,7 +6,7 @@ license = "BSD-3-Clause AND Apache-2.0"
 standard = "c++23"
 
 [dependencies]
-cmdly.cmdly = { path = "../cmdly" }
+skl.cmdly = { path = "../cmdly" }
 
 [targets.basic]
 kind = "bin"

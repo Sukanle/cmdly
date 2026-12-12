@@ -1,10 +1,10 @@
-# cmdly.cmdly
+# skl.cmdly
 
 The cmdly line editor as one C++23 module, `skl.cmdly`.
 
 ```toml
 [dependencies]
-cmdly.cmdly = { path = "packages/cmdly" }
+skl.cmdly = { path = "packages/cmdly" }
 ```
 
 ```cpp

@@ -6,7 +6,7 @@ Current release: **2.0.0**. See [CHANGELOG.md](CHANGELOG.md) for the changes in 
 
 - `Commercial-Ready`: Cmdly is open-source and free for use in commercial projects, making it an ideal choice for both personal and business applications.
 
-- `Easy Integration`: Integration with existing projects is easy: import the `skl.cmdly` module in a C++23 module project and add `cmdly.cmdly` as a dependency.
+- `Easy Integration`: Integration with existing projects is easy: import the `skl.cmdly` module in a C++23 module project and add `skl.cmdly` as a dependency.
 
 - `Simple API`: Cmdly exposes a robust API that helps developers to create and customize interfaces with ease, while command parsing and execution stay in the host application.
 
@@ -44,7 +44,7 @@ cmdly/
 ├── mcpp.toml                 # workspace members
 ├── packages/
 │   ├── cmdly/
-│   │   ├── mcpp.toml         # the cmdly.cmdly package
+│   │   ├── mcpp.toml         # the skl.cmdly package
 │   │   ├── modules/          # one module partition per .cppm
 │   │   ├── src/              # implementation units of module skl.cmdly
 │   │   └── README.md
@@ -73,7 +73,7 @@ mcpp test           # the test suite
 To build only the library:
 
 ```sh
-mcpp build -p cmdly.cmdly
+mcpp build -p skl.cmdly
 ```
 
 Running an example:
@@ -94,7 +94,7 @@ Add the package to an mcpp project:
 
 ```toml
 [dependencies]
-cmdly.cmdly = { path = "path/to/cmdly/packages/cmdly" }
+skl.cmdly = { path = "path/to/cmdly/packages/cmdly" }
 ```
 
 Then import the umbrella module, or a single partition:
