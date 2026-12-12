@@ -1,0 +1,26 @@
+[package]
+namespace   = "cmdly"
+name        = "cmdly"
+version     = "1.0.0"
+description = "A readline/zle-style C++ line editor with history, completion and key bindings"
+license     = "BSD-3-Clause AND Apache-2.0"
+repo        = "https://github.com/Sukanle/cmdly"
+standard    = "c++23"
+
+[lib]
+path = "modules/cmdly.cppm"
+
+[build]
+sources = ["modules/*.cppm", "src/*.cpp"]
+
+[dependencies]
+fmtlib.fmt = "12.2.1"
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.3"
+
+[targets.cmdly]
+kind = "lib"
+
+[test]
+discover = ["tests/**/*.cppm", "tests/**/*.cpp"]

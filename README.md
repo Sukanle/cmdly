@@ -1,12 +1,12 @@
 # Cmdly
 
-Cmdly is an C++ project designed for creating a versatile line editor, reminiscent of popular tools like bash's readline or zsh's zle. This project is crafted to offer a seamless and interactive command-line editing experience. It supports C++17 or newer standards, ensuring compatibility with modern development practices.
+Cmdly is an C++ project designed for creating a versatile line editor, reminiscent of popular tools like bash's readline or zsh's zle. This project is crafted to offer a seamless and interactive command-line editing experience. It is distributed as a C++23 module and built with [mcpp](https://github.com/mcpp-community/mcpp).
 
 * `Commercial-Ready`: Cmdly is open-source and free for use in commercial projects, making it an ideal choice for both personal and business applications.
 
-* `Easy Integration`: Integration with existing projects is easy, thanks to its well-structured and adaptable design. You can seamlessly incorporate Cmdly into your software stack without extensive modifications.
+* `Easy Integration`: Integration with existing projects is easy: import the `cmdly` module in a C++23 module project and add `cmdly.cmdly` as a dependency.
 
-* `Simple API`: Cmdly exposes a robust API that helps developers to create and customize interfaces with ease. This API is designed to facilitate the development of feature-rich command-line interfaces for your applications.
+* `Simple API`: Cmdly exposes a robust API that helps developers to create and customize interfaces with ease. This API is designed to facilitate the creation of feature-rich command-line interfaces for applications.
 
 Cmdly empowers developers to build dynamic, customizable, command-line interfaces, ensuring a user-friendly and interactive experience for your software users.
 
@@ -18,7 +18,7 @@ Cmdly empowers developers to build dynamic, customizable, command-line interface
 * event emitting such as key-pressed, line-changed, line-entered
 * support colourful prompt (text style, cursor style)
 
-## Planned Features 
+## Planned Features
 * bash-style search <CTRL+R>
 * word highlighting
 * some more default key-bindings (CTRL+B, CTRL+F, etc.)
@@ -30,66 +30,95 @@ Something is missing here? Let me know!
 
 | | |
 |---|---|
-| C++ standard | C++17 or newer |
-| CMake | 4.0 or newer |
-| Compiler | any C++17 capable compiler (GCC 8+, Clang 7+, MSVC 19.14+) |
-| Build system | any CMake supported generator (Makefiles, Ninja, ...) |
+| C++ standard | C++23 with modules |
+| Package manager | [mcpp](https://github.com/mcpp-community/mcpp) (installed through [xlings](https://github.com/openxlings/xlings)) |
+| Compiler | the mcpp toolchain (GCC 14+ or Clang 18+ modules support) |
+| Platform | Linux (the line editor uses POSIX terminals) |
+
+## Layout
+
+The repository is a virtual mcpp workspace. The library itself lives in
+`packages/`, and each module partition is one `.cppm` file:
+
+```text
+cmdly/
+├── mcpp.toml                 # workspace members
+├── packages/
+│   └── cmdly/
+│       ├── mcpp.toml         # the cmdly.cmdly package
+│       ├── modules/
+│       │   ├── cmdly.cppm    # umbrella module
+│       │   ├── exception.cppm
+│       │   ├── formatter.cppm
+│       │   ├── key.cppm
+│       │   ├── style.cppm
+│       │   ├── io.cppm
+│       │   ├── line.cppm
+│       │   ├── cursor.cppm
+│       │   ├── listener.cppm
+│       │   ├── history.cppm
+│       │   ├── completion.cppm
+│       │   └── terminal.cppm
+│       ├── src/              # implementation units of module cmdly
+│       └── tests/            # mcpplibs.mtest cases
+└── examples/                 # runnable example programs
+```
 
 ## Dependencies
 
-| Package | Version | Required | Used for | Install |
-|---|---|---|---|---|
-| [fmt](https://fmt.dev) | 5.0 or newer | yes | string formatting everywhere | `brew install fmt`, `apt install libfmt-dev`, `vcpkg install fmt` |
-| [googletest](https://github.com/google/googletest) | 1.10 or newer | tests only | unit test framework and mocks | `brew install googletest`, `apt install libgtest-dev libgmock-dev` |
+| Package | Version | Required | Used for |
+|---|---|---|---|
+| [`fmtlib.fmt`](https://fmt.dev) | `12.2.1` | yes | string formatting and the `fmt` module |
+| [`mcpplibs.mtest`](https://github.com/mcpp-community/mtest) | `0.11.3` | tests only | test cases |
 
-The fmt 5.0 floor is what the code actually needs: `fmt::format`, `fmt::format_to`,
-`fmt::to_string`, `fmt::print`, `fmt::memory_buffer` and
-`fmt::formatter<std::string>` have all been available since fmt 5.0. Three newer
-APIs are deliberately avoided:
-
-- `fmt::println()` (fmt 9.1) - the examples write the `\n` into the format string instead
-- `fmt::ostream_formatter` (fmt 9.0) - `cmdly::StringLikeFormatter` in
-  `libcmdly/include/cmdly/formatter.h` formats the `str()` member directly, which
-  is what every cmdly escape-sequence type renders itself through
-- `fmt::appender` (fmt 8.1) - `memory_buffer` is no longer an output iterator, so
-  `std::back_inserter` is used instead, which works on every fmt release
-
-The googletest 1.10 minimum comes from the `MOCK_METHOD(..., (override, const))`
-form used by `libcmdly/tests/helpers/io_mock.h`.
-
-`fmt` is located through `find_package(fmt)`, so either install it into a
-standard prefix or point CMake at an existing installation:
-
-```sh
-$ cmake .. -DFMT_ROOT=/opt/homebrew/opt/fmt
-$ cmake .. -DCMAKE_PREFIX_PATH=/opt/homebrew
-```
-
-If you build with `BUILD_TESTING=1`, googletest and googlemock have to be
-discoverable by CMake as well (a `GTestConfig.cmake` / `libgmock.a` in a prefix
-listed in `CMAKE_PREFIX_PATH`).
+Both are resolved by mcpp; there is no CMake, vcpkg or system package step.
 
 ## Building
+
 ```sh
-$ git clone https://github.com/lpodkalicki/cmdly.git
-$ cd cmdly
-$ mkdir build
-$ cd build
-$ cmake ../ -DBUILD_TESTING=1 -DBUILD_EXAMPLES=1
-$ make
+git clone https://github.com/Sukanle/cmdly.git
+cd cmdly
+
+mcpp build --workspace     # the library
+mcpp test --workspace      # the library tests
 ```
 
-Build options:
+To build only the library:
 
-| Option | Default | Description |
-|---|---|---|
-| `BUILD_TESTING` | `OFF` | build the unit tests, requires googletest/googlemock |
-| `BUILD_EXAMPLES` | `OFF` | build the programs from `examples/` |
+```sh
+mcpp build -p cmdly.cmdly
+mcpp test  -p cmdly.cmdly
+```
 
-## Key Reading Example
+Running an example (the examples are a standalone project, so that the
+library workspace stays free of test-less members):
+
+```sh
+cd examples
+mcpp run basic          # or: advanced, stdio-reader
+```
+
+## Using the module
+
+Add the package to an mcpp project:
+
+```toml
+[dependencies]
+cmdly.cmdly = { path = "path/to/cmdly/packages/cmdly" }
+```
+
+Then import the umbrella module, or a single partition:
 
 ```cpp
-#include "cmdly/io.h"
+import cmdly;          // everything
+// import cmdly:key;   // only the partition you need
+```
+
+### Key reading example
+
+```cpp
+import cmdly;
+import fmt;
 
 int main() {
     fmt::print("Welcome to STDIO Reader!\n");
@@ -108,14 +137,14 @@ int main() {
 }
 ```
 
-## Basic Terminal Example
+### Basic terminal example
 
 ```cpp
-#include <memory>
-#include "cmdly/terminal.h"
+import cmdly;
+import fmt;
 
 int main() {
-    fmt::print("Welcome to Basic  Console!\n");
+    fmt::print("Welcome to Basic Console!\n");
     fmt::print("To quit type \"exit\" or press <CTRL+C>\n");
 
     auto terminal = std::make_unique<cmdly::Terminal>();
@@ -133,15 +162,14 @@ int main() {
 }
 ```
 
-## More Advanced Example
+### Advanced example
 
 ```cpp
-#include "cmdly/terminal.h"
-#include <memory>
+import cmdly;
+import fmt;
 
 int main() {
     fmt::print("Welcome to Advanced Console!\n");
-    fmt::print("To quit type \"exit\" or press <CTRL+C>\n");
 
     auto io = std::make_shared<cmdly::StandardIO>();
     auto history = std::make_shared<cmdly::MemoryHistory>();
@@ -163,7 +191,7 @@ int main() {
         if (line == "help") {
             terminal.writeText("Allowed commands:\n");
             terminal.writeText("  help - show this help\n");
-            terminal.writeText("  echo - echo intput\n");
+            terminal.writeText("  echo - echo input\n");
             terminal.writeText("  exit - quit terminal\n");
             return cmdly::LineEntered::Status::CONTINUE;
         }
@@ -172,32 +200,13 @@ int main() {
     completion->insert("help");
 
     terminal->onLineEntered([](const std::string &line, cmdly::Terminal &terminal) {
-        // std::string::starts_with is C++20, this project targets C++17
-#ifdef __cpp_lib_starts_ends_with
         if (line.starts_with("echo")) {
-#else
-        if (!line.compare(0, 4, "echo")) {
-#endif
             terminal.writeText(line.substr(5) + "\n");
             return cmdly::LineEntered::Status::CONTINUE;
         }
         return cmdly::LineEntered::Status::OK;
     });
     completion->insert("echo");
-
-    terminal->onLineChanged([](const std::string &content, cmdly::Line &line, cmdly::Cursor &, cmdly::Terminal &) {
-        if (content == "red") {
-            line.setContentStyle(cmdly::TextStyle(cmdly::Color::Red));
-            line.update();
-        } else if (content == "blue") {
-            line.setContentStyle(cmdly::TextStyle(cmdly::Color::Blue));
-            line.update();
-        } else if (content == "green") {
-            line.setContentStyle(cmdly::TextStyle(cmdly::Color::Green));
-            line.update();
-        }
-        return cmdly::LineChanged::Status::OK;
-    });
 
     terminal->run("console> ");
     terminal->resetStyle();
@@ -206,6 +215,24 @@ int main() {
 }
 ```
 
+The complete programs are in `examples/`.
+
+## Module partitions
+
+| Partition | Contents |
+|---|---|
+| `cmdly:exception` | `CmdlyError`, `IOError`, `CursorError` |
+| `cmdly:formatter` | `StringLikeFormatter` for fmt |
+| `cmdly:key` | `Key` and the built-in key constants |
+| `cmdly:style` | `Color`, `RgbColor`, `TextStyle`, `CursorStyle` |
+| `cmdly:io` | `IO`, `StandardIO`, `DummyIO` |
+| `cmdly:line` | `Line` |
+| `cmdly:cursor` | `Cursor` |
+| `cmdly:listener` | `Listener`, `KeyPressed`, `LineChanged`, `LineEntered` |
+| `cmdly:history` | `History`, `MemoryHistory`, `FileHistory` |
+| `cmdly:completion` | `Completion` |
+| `cmdly:terminal` | `Terminal` |
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
@@ -213,4 +240,3 @@ Licensed under the [Apache License, Version 2.0](LICENSE).
 This project is a fork of [lpodkalicki/cmdly](https://github.com/lpodkalicki/cmdly).
 Portions of the original code remain under the BSD 3-Clause License
 (see [LICENSE-BSD](LICENSE-BSD)), Copyright (c) 2023, Łukasz Podkalicki.
-

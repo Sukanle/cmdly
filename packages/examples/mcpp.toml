@@ -1,0 +1,22 @@
+[package]
+name = "cmdly-examples"
+version = "1.0.0"
+description = "Runnable examples for the cmdly line editor"
+license = "BSD-3-Clause AND Apache-2.0"
+standard = "c++23"
+
+[dependencies]
+cmdly.cmdly = { path = "./cmdly" }
+fmtlib.fmt = "12.2.1"
+
+[targets.basic]
+kind = "bin"
+main = "basic_terminal.cpp"
+
+[targets.advanced]
+kind = "bin"
+main = "advanced_terminal.cpp"
+
+[targets.stdio-reader]
+kind = "bin"
+main = "stdio_reader.cpp"
