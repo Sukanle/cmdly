@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -7,61 +7,78 @@
 
 import std.compat;
 import skl.cmdly;
-import fmt;
+
+using namespace skl::cmdly;
 
 int main() {
-    fmt::print("Welcome to Advanced Console!\n");
-    fmt::print("To quit type \"exit\" or press <CTRL+C>\n");
+    auto io = std::make_shared<StandardIO>();
+    auto history = std::make_shared<MemoryHistory>();
+    auto completion = std::make_shared<Completion>();
+    const auto terminal = std::make_unique<Terminal>(io, history, completion);
 
-    auto io = std::make_shared<skl::cmdly::StandardIO>();
-    auto history = std::make_shared<skl::cmdly::MemoryHistory>();
-    auto completion = std::make_shared<skl::cmdly::Completion>();
-    auto terminal = std::make_unique<skl::cmdly::Terminal>(io, history, completion);
+    if (io->isInteractive()) {
+        std::cout << "Welcome to Advanced Console!" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+    }
 
-    terminal->setPromptStyle(skl::cmdly::TextStyle(skl::cmdly::Color::Green));
-    terminal->setLineStyle(skl::cmdly::TextStyle(skl::cmdly::Color::Blue));
-    terminal->setCursorStyle(skl::cmdly::CursorStyle(skl::cmdly::RgbColor::Red));
+    terminal->setPromptStyle(TextStyle(Color::Green));
+    terminal->setLineStyle(TextStyle(Color::Blue));
+    terminal->setCursorStyle(CursorStyle(RgbColor::Red));
+    terminal->setAutosuggestionsEnabled(true);
+    terminal->setHighlighter(highlighters::python);
 
-    terminal->onKeyPressed(
-        skl::cmdly::Key::Ctrl('h'), [](const skl::cmdly::Key &, skl::cmdly::Line &line, skl::cmdly::Cursor &, skl::cmdly::Terminal &terminal) {
-            terminal.writeText("\nhello!\n", skl::cmdly::TextStyle(skl::cmdly::Color::Red));
-            line.update();
-            return skl::cmdly::KeyPressed::Status::CONTINUE;
-        });
+    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &cursor, const Terminal &term) {
+        cursor.moveToEnd();
+        term.writeText("\nhello!\n", TextStyle(Color::Red));
+        line.rebaseToCurrentRow();
+        line.update();
+        return KeyPressedListener::Status::CONTINUE;
+    });
 
-    terminal->onLineEntered([](const std::string &line, skl::cmdly::Terminal &terminal) {
+    terminal->onLineEntered([](const std::string &line, const Terminal &term) {
         if (line == "help") {
-            terminal.writeText("Allowed commands:\n");
-            terminal.writeText("  help - show this help\n");
-            terminal.writeText("  echo - echo intput\n");
-            terminal.writeText("  exit - quit terminal\n");
-            return skl::cmdly::LineEntered::Status::CONTINUE;
+            term.writeText("Allowed commands:\n");
+            term.writeText("  help - show this help\n");
+            term.writeText("  node status <id> - show a demo node status\n");
+            term.writeText("  node restart <id> - simulate a node restart\n");
+            term.writeText("  exit - quit terminal\n");
+            return LineEnteredListener::Status::CONTINUE;
         }
-        return skl::cmdly::LineEntered::Status::OK;
-    });
-    completion->insert("help");
-
-    terminal->onLineEntered([](const std::string &line, skl::cmdly::Terminal &terminal) {
-        if (line.starts_with("echo")) {
-            terminal.writeText(line.substr(5) + "\n");
-            return skl::cmdly::LineEntered::Status::CONTINUE;
+        if (line.starts_with("node status ")) {
+            term.writeText("Demo status for " + line.substr(12) + ": OK\n");
+            return LineEnteredListener::Status::CONTINUE;
         }
-        return skl::cmdly::LineEntered::Status::OK;
+        if (line.starts_with("node restart ")) {
+            term.writeText("Demo restart requested for " + line.substr(13) + "\n");
+            return LineEnteredListener::Status::CONTINUE;
+        }
+        return LineEnteredListener::Status::OK;
     });
-    completion->insert("echo");
+    completion->insert({"help", "node"});
+    completion->setArgumentHandler([](const Completion::Context &ctx) {
+        if (!ctx.line.starts_with("node ")) return std::vector<std::string>{};
 
-    terminal->onLineChanged([](const std::string &content, skl::cmdly::Line &line, skl::cmdly::Cursor &, skl::cmdly::Terminal &) {
+        if (ctx.token_start == 5) {
+            return std::vector<std::string>{"restart", "status"};
+        }
+        if (ctx.line.starts_with("node restart ") || ctx.line.starts_with("node status ")) {
+            return std::vector<std::string>{"rx_01", "rx_02", "rx_backup"};
+        }
+        return std::vector<std::string>{};
+    });
+
+    terminal->onLineChanged([](const std::string &content, Line &line, const Cursor &, const Terminal &) {
         if (content == "red") {
-            line.setContentStyle(skl::cmdly::TextStyle(skl::cmdly::Color::Red));
+            line.setContentStyle(TextStyle(Color::Red));
             line.update();
         } else if (content == "blue") {
-            line.setContentStyle(skl::cmdly::TextStyle(skl::cmdly::Color::Blue));
+            line.setContentStyle(TextStyle(Color::Blue));
             line.update();
         } else if (content == "green") {
-            line.setContentStyle(skl::cmdly::TextStyle(skl::cmdly::Color::Green));
+            line.setContentStyle(TextStyle(Color::Green));
             line.update();
         }
-        return skl::cmdly::LineChanged::Status::OK;
+        return LineChangedListener::Status::OK;
     });
 
     terminal->run("console> ");

@@ -21,11 +21,19 @@ export {
         std::deque<skl::cmdly::Key> keys;
         std::deque<char> chars;
         mutable std::vector<std::string> writes;
-        size_t cols = 160;
-        size_t rows = 24;
+        bool interactive = true;
+        std::size_t cols = 160;
+        std::size_t rows = 24;
+        unsigned sessions = 0;
+
+        [[nodiscard]] bool isInteractive() const override { return interactive; }
+
+        void beginSession() override { ++sessions; }
+
+        void endSession() noexcept override {}
 
         skl::cmdly::Key getKey() override {
-            if (keys.empty()) return skl::cmdly::Key::Enter;
+            if (keys.empty()) return skl::cmdly::Key::EndOfFile;
             auto key = keys.front();
             keys.pop_front();
             return key;
@@ -40,18 +48,31 @@ export {
 
         void write(const std::string &data) const override { writes.push_back(data); }
 
-        void getWindowSize(size_t *window_cols, size_t *window_rows) const override {
+        void getWindowSize(std::size_t *window_cols, std::size_t *window_rows) const override {
             *window_cols = cols;
             *window_rows = rows;
         }
 
-        bool wrote(const std::string &text) const {
+        [[nodiscard]] std::string output() const {
+            std::string text;
             for (const auto &entry : writes)
-                if (entry == text) return true;
-            return false;
+                text += entry;
+            return text;
+        }
+
+        [[nodiscard]] bool wrote(const std::string &text) const { return output().find(text) != std::string::npos; }
+
+        void type(const std::string &text) {
+            for (const char c : text)
+                keys.emplace_back(c);
         }
     };
 
-    /** A cursor-position reply for a terminal at the top-left corner. */
-    inline std::deque<char> cursor_reply() { return {'\033', '[', '1', ';', '1', 'R'}; }
+    /** An IO double that feeds a fixed string and then reports end of input. */
+    inline std::shared_ptr<RecordingIO> piped_io(const std::string &input) {
+        auto io = std::make_shared<RecordingIO>();
+        io->interactive = false;
+        io->type(input);
+        return io;
+    }
 }

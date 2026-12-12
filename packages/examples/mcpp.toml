@@ -6,7 +6,7 @@ license = "BSD-3-Clause AND Apache-2.0"
 standard = "c++23"
 
 [dependencies]
-cmdly.cmdly = { path = "./cmdly" }
+cmdly.cmdly = { path = "../cmdly" }
 fmtlib.fmt = "12.2.1"
 
 [targets.basic]

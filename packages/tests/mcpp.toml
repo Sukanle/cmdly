@@ -1,0 +1,22 @@
+[package]
+namespace   = "cmdly"
+name        = "tests"
+version     = "0.0.0"
+description = "Test suite and test doubles for cmdly"
+license     = "BSD-3-Clause AND Apache-2.0"
+standard    = "c++23"
+
+[lib]
+path = "modules/test_help.cppm"
+
+[build]
+sources = ["modules/*.cppm"]
+
+[dependencies]
+cmdly.cmdly = { path = "../cmdly" }
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.3"
+
+[targets.test-helpers]
+kind = "lib"

@@ -11,9 +11,14 @@ export module skl.cmdly;
 
 export import :exception;
 export import :formatter;
+export import :string;
+export import :utf8;
 export import :key;
+export import :key_decoder;
 export import :style;
+export import :highlighter;
 export import :io;
+export import :line_renderer;
 export import :line;
 export import :cursor;
 export import :listener;

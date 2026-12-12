@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -7,19 +7,26 @@
 
 import std.compat;
 import skl.cmdly;
-import fmt;
+
+using namespace skl::cmdly;
 
 int main() {
-    fmt::print("Welcome to Basic  Console!\n");
-    fmt::print("To quit type \"exit\" or press <CTRL+C>\n");
+    const auto terminal = std::make_unique<Terminal>();
 
-    auto terminal = std::make_unique<skl::cmdly::Terminal>();
+    if (terminal->io()->isInteractive()) {
+        std::cout << "Welcome to Basic Console!" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+    }
 
-    while (true) {
+    for (;;) {
         auto line = terminal->readLine("console> ");
-        fmt::print("line={}\n", line);
+        if (terminal->endOfInput() && line.empty()) {
+            break;
+        }
+
+        std::cout << "line=" << line << std::endl;
         if (line == "exit") {
-            fmt::print("bye!\n");
+            std::cout << "bye!" << std::endl;
             break;
         }
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -8,13 +8,15 @@
 module skl.cmdly;
 
 import std.compat;
+import fmt;
 
 namespace skl::cmdly {
 
-Key Key::Any = Key(static_cast<char>(-1));
+Key Key::Any = Key(-1);
 Key Key::Tab = Key(9);
 Key Key::Enter = Key(13);
 Key Key::Esc = Key(27);
+Key Key::EndOfFile = Key("EOF");
 Key Key::Backspace = Key(127);
 Key Key::ArrowUp = Key("^[A");
 Key Key::ArrowDown = Key("^[B");
@@ -26,6 +28,17 @@ Key Key::F1 = Key("^OP");
 Key Key::F2 = Key("^OQ");
 Key Key::F3 = Key("^OR");
 Key Key::F4 = Key("^OS");
+Key Key::Delete = Key("^[3~");
+Key Key::PageUp = Key("^[5~");
+Key Key::PageDown = Key("^[6~");
+Key Key::F5 = Key("^[15~");
+Key Key::F6 = Key("^[17~");
+Key Key::F7 = Key("^[18~");
+Key Key::F8 = Key("^[19~");
+Key Key::F9 = Key("^[20~");
+Key Key::F10 = Key("^[21~");
+Key Key::F11 = Key("^[23~");
+Key Key::F12 = Key("^[24~");
 
 RgbColor RgbColor::Default = RgbColor();
 RgbColor RgbColor::Black = RgbColor(0, 0, 0);
@@ -51,4 +64,4 @@ TextStyle TextStyle::Default = TextStyle();
 
 CursorStyle CursorStyle::Default = CursorStyle();
 
-} /* End of namespace cmdly */
+} /* End of namespace skl::cmdly */

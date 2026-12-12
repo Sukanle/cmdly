@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -8,115 +8,112 @@
 export module skl.cmdly:cursor;
 
 import std.compat;
-import :exception;
 import :line;
 import :io;
+import :utf8;
 
 export namespace skl::cmdly {
 
-/**
- * Tracks the terminal cursor while a line is edited.
- *
- * A cursor position is best effort. When the terminal cannot answer the DSR
- * query, IO::getCursorPosition() returns false and Cursor uses relative motion
- * instead of an absolute position. A reply that is present but invalid (a 0
- * row or column, which ANSI DSR never produces) is a protocol error and throws
- * CursorError; that distinction keeps "unsupported terminal" separate from
- * "broken terminal".
- */
 class Cursor {
 public:
-    explicit Cursor(Line &line, const std::shared_ptr<IO> &io)
-        : _line(line)
-        , _io(io) {
-        init();
-    }
+    explicit Cursor(Line &line, const std::shared_ptr<IO> &)
+        : line_(line) {}
 
-    void init() {
-        readPosition();
-        _col = static_cast<uint32_t>(_line.prompt().length() + 1);
-        updatePosition();
-    }
+    [[nodiscard]] std::uint32_t row() const { return static_cast<std::uint32_t>(line_.cursorRow()); }
 
-    [[nodiscard]] uint32_t row() const { return _row; }
+    [[nodiscard]] std::uint32_t col() const { return static_cast<std::uint32_t>(line_.cursorCol()); }
 
-    [[nodiscard]] uint32_t col() const { return _col; }
-
-    void moveLeft() {
-        if (_col > (_line.prompt().length() + 1)) {
-            _col--;
-            updatePosition();
+    void moveLeft() const {
+        if (line_.cursorOffset() > 0) {
+            line_.setCursorOffset(utf8::previousCluster(line_.content(), line_.cursorOffset()));
         }
     }
 
-    void moveRight() {
-        if (_col <= _line.length()) {
-            _col++;
-            updatePosition();
+    void moveRight() const {
+        if (line_.cursorOffset() < line_.content().size()) {
+            line_.setCursorOffset(utf8::nextCluster(line_.content(), line_.cursorOffset()));
         }
     }
 
-    void moveToHome() {
-        _col = _line.prompt().length() + 1;
-        updatePosition();
+    void moveToHome() const { line_.setCursorOffset(0); }
+
+    void rebaseToCurrentRow() const { line_.rebaseToCurrentRow(); }
+
+    void moveToEnd() const { line_.setCursorOffset(line_.content().size()); }
+
+    [[nodiscard]] std::size_t previousWordOffset() const {
+        const auto text = line_.content();
+        std::size_t pos = line_.cursorOffset();
+        while (pos > 0 && !isWordAt(text, utf8::previousCluster(text, pos))) {
+            pos = utf8::previousCluster(text, pos);
+        }
+        while (pos > 0 && isWordAt(text, utf8::previousCluster(text, pos))) {
+            pos = utf8::previousCluster(text, pos);
+        }
+        return pos;
     }
 
-    void moveToEnd() {
-        _col = _line.length() + 1;
-        updatePosition();
+    [[nodiscard]] std::size_t nextWordOffset() const {
+        const auto text = line_.content();
+        std::size_t pos = line_.cursorOffset();
+        while (pos < text.size() && !isWordAt(text, pos)) {
+            pos = utf8::nextCluster(text, pos);
+        }
+        while (pos < text.size() && isWordAt(text, pos)) {
+            pos = utf8::nextCluster(text, pos);
+        }
+        return pos;
     }
 
-    void putChar(char c) {
-        _line.insert(static_cast<int>(_col - 1), c);
-        _line.update();
-        _col++;
-        updatePosition();
+    void moveWordLeft() const { line_.setCursorOffset(previousWordOffset()); }
+    void moveWordRight() const { line_.setCursorOffset(nextWordOffset()); }
+
+    [[nodiscard]] std::string removeText(const std::size_t start, const std::size_t end) const {
+        const auto content = line_.content();
+        if (start >= end || end > content.size()) {
+            return "";
+        }
+        const auto removed = content.substr(start, end - start);
+        line_.removeRange(line_.prompt().size() + start, end - start);
+        line_.setCursorOffset(start, false);
+        line_.update();
+        return removed;
     }
 
-    void eatChar() {
-        if (_col > (_line.prompt().length() + 1)) {
-            _line.remove(static_cast<int>(_col - 2));
-            _line.update();
-            _col--;
-            updatePosition();
+    void putChar(const char c) const { putText(std::string(1, c)); }
+
+    void putText(const std::string &text) const {
+        line_.insertText(line_.prompt().size() + line_.cursorOffset(), text);
+        line_.setCursorOffset(line_.cursorOffset() + text.size(), false);
+        line_.update();
+    }
+
+    void eatChar() const {
+        if (line_.cursorOffset() > 0) {
+            const std::size_t start = utf8::previousCluster(line_.content(), line_.cursorOffset());
+            line_.removeRange(line_.prompt().size() + start, line_.cursorOffset() - start);
+            line_.setCursorOffset(start, false);
+            line_.update();
+        }
+    }
+
+    void deleteChar() const {
+        if (line_.cursorOffset() < line_.content().size()) {
+            const std::size_t end = utf8::nextCluster(line_.content(), line_.cursorOffset());
+            line_.removeRange(line_.prompt().size() + line_.cursorOffset(), end - line_.cursorOffset());
+            line_.update();
         }
     }
 
 private:
-    Line &_line;
-    std::shared_ptr<IO> _io;
-    uint32_t _row = 1;
-    uint32_t _col = 1;
-    bool _position_known = false;
-
-    void readPosition() {
-        _position_known = _io->getCursorPosition(_row, _col);
-        if (!_position_known) {
-            _row = 1;
-            _col = 1;
-            return;
+    static bool isWordAt(const std::string &text, const std::size_t pos) {
+        if (pos >= text.size()) {
+            return false;
         }
-
-        // DSR reports a 1-based position. A parsed reply with a 0 coordinate is
-        // not "unknown" (the terminal answered); it is a protocol violation.
-        if (_row == 0 || _col == 0) {
-            throw CursorError(std::make_error_code(std::errc::protocol_error),
-                "terminal reported an invalid cursor position");
-        }
+        const auto c = static_cast<unsigned char>(text[pos]);
+        return c >= 0x80 || std::isalnum(c) || c == '_';
     }
-
-    void updatePosition() {
-        if (_position_known) {
-            *_io << "\033[" << _row << ";" << _col << "H";
-            return;
-        }
-
-        // Without a DSR reply the absolute row is unknown. Keep the cursor on
-        // the current line and move relative to its start instead of jumping to
-        // a guessed absolute position.
-        *_io << "\r";
-        if (_col > 1) *_io << "\033[" << (_col - 1) << "C";
-    }
+    Line &line_;
 }; /* End of class Cursor */
 
-} /* End of namespace cmdly */
+}   // namespace skl::cmdly

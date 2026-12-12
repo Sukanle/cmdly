@@ -22,12 +22,7 @@ jobs:
       run: xlings install mcpp -y
 
     - name: Build
-      run: mcpp build --workspace
-
-    - name: Build examples
-      run: |
-        cd examples
-        mcpp build
+      run: mcpp build
 
     - name: Test
-      run: mcpp test --workspace
+      run: mcpp test

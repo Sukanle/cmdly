@@ -2,6 +2,7 @@
 members = [
   "packages/cmdly",
   "packages/examples",
+  "packages/tests",
 ]
 
 [build]

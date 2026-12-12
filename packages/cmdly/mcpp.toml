@@ -21,6 +21,3 @@ mcpplibs.mtest = "0.11.3"
 
 [targets.cmdly]
 kind = "lib"
-
-[test]
-discover = ["tests/**/*.cppm", "tests/**/*.cpp"]

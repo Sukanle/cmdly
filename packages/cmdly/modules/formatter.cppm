@@ -32,4 +32,4 @@ struct StringLikeFormatter : fmt::formatter<std::string> {
     }
 }; /* End of struct StringLikeFormatter */
 
-} /* End of namespace cmdly */
+}   // namespace skl::cmdly

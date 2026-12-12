@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -9,7 +9,10 @@ export module skl.cmdly:line;
 
 import std.compat;
 import :style;
+import :highlighter;
 import :io;
+import :line_renderer;
+import :utf8;
 
 export namespace skl::cmdly {
 
@@ -18,60 +21,114 @@ public:
     Line() = default;
 
     Line(const std::string &prompt, TextStyle prompt_style, TextStyle content_style, const std::shared_ptr<IO> &io)
-        : _data(prompt)
-        , _prompt(prompt)
-        , _prompt_style(std::move(prompt_style))
-        , _content_style(std::move(content_style))
-        , _io(io) {
+        : data_(prompt)
+        , prompt_(prompt)
+        , prompt_style_(std::move(prompt_style))
+        , content_style_(std::move(content_style))
+        , io_(io)
+        , renderer_(io) {
         update();
     }
 
-    void setPromptStyle(const TextStyle &text_style) { _prompt_style = text_style; }
+    void setPromptStyle(const TextStyle &text_style) { prompt_style_ = text_style; }
 
-    void setContentStyle(const TextStyle &text_style) { _content_style = text_style; }
-
-    const std::string &str() { return _data; }
-
-    const std::string &prompt() { return _prompt; }
-
-    std::string content() { return _data.substr(_prompt.size(), _data.size()); }
-
-    size_t length() { return _data.size(); }
-
-    void remove(int index) {
-        if (index < static_cast<int>(_prompt.size()) || index >= static_cast<int>(_data.size())) return;
-        _data.erase(_data.begin() + index);
+    void setPrompt(const std::string &prompt) {
+        const auto text = content();
+        prompt_ = prompt;
+        data_ = prompt_ + text;
     }
 
-    void insert(int index, char c) {
-        if (index < static_cast<int>(_prompt.size()) || index > static_cast<int>(_data.size())) return;
-        _data.insert(_data.begin() + index, c);
+    void setContentStyle(const TextStyle &text_style) { content_style_ = text_style; }
+
+    const std::string &str() { return data_; }
+
+    const std::string &prompt() { return prompt_; }
+
+    [[nodiscard]] std::string content() const { return data_.substr(prompt_.size(), data_.size()); }
+
+    [[nodiscard]] std::size_t length() const { return data_.size(); }
+
+    void remove(const int index) {
+        if (index < static_cast<int>(prompt_.size()) || index >= static_cast<int>(data_.size())) {
+            return;
+        }
+        data_.erase(data_.begin() + index);
     }
 
-    void append(char c) { _data.push_back(c); }
+    void insert(const int index, const char c) {
+        if (index < static_cast<int>(prompt_.size()) || index > static_cast<int>(data_.size())) {
+            return;
+        }
+        data_.insert(data_.begin() + index, c);
+    }
 
-    void append(const std::string &s) { _data += s; }
+    void insertText(const std::size_t offset, const std::string &text) {
+        if (offset >= prompt_.size() && offset <= data_.size()) {
+            data_.insert(offset, text);
+        }
+    }
 
-    void setContent(const std::string &content) { _data = _prompt + content; }
+    void removeRange(const std::size_t offset, const std::size_t length) {
+        if (offset >= prompt_.size() && offset < data_.size()) {
+            data_.erase(offset, length);
+        }
+    }
+
+    void append(const char c) { data_.push_back(c); }
+
+    void append(const std::string &s) { data_ += s; }
+
+    void setContent(const std::string &content) { data_ = prompt_ + content; }
+
+    void setCursorOffset(const std::size_t offset, const bool move = true) {
+        const auto text = content();
+        cursor_offset_ = utf8::alignCluster(text, std::min(offset, text.size()));
+        if (move) {
+            if (suggestion_provider_)
+                update();
+            else
+                renderer_.moveToOffset(prompt_, text, cursor_offset_);
+        }
+    }
+
+    [[nodiscard]] std::size_t cursorOffset() const { return cursor_offset_; }
+
+    [[nodiscard]] std::size_t cursorRow() const { return renderer_.row(); }
+
+    [[nodiscard]] std::size_t cursorCol() const { return renderer_.col(); }
+
+    void rebaseToCurrentRow() { renderer_.rebase(); }
 
     void update() {
-        *_io << "\r";
-        *_io << _prompt_style.str() << _prompt << std::string(Color::TERMINATOR);
-        *_io << _content_style.str() << content();
-        if (_data.size() < _old_len)
-            for (size_t i = 0; i < (_old_len - _data.size()); i++)
-                *_io << " ";
-        *_io << std::string(Color::TERMINATOR);
-        _old_len = _data.size();
+        const auto text = content();
+        suggestion_ = suggestion_provider_ ? suggestion_provider_(text, cursor_offset_) : "";
+        renderer_.redraw(prompt_, text, prompt_style_, content_style_, cursor_offset_, suggestion_,
+            highlighter_ ? highlighter_(text) : std::vector<HighlightSpan>{});
     }
 
+    void setHighlighter(Highlighter highlighter) {
+        highlighter_ = std::move(highlighter);
+        update();
+    }
+
+    void setSuggestionProvider(std::function<std::string(const std::string &, std::size_t)> provider) {
+        suggestion_provider_ = std::move(provider);
+        update();
+    }
+
+    [[nodiscard]] const std::string &suggestion() const { return suggestion_; }
+
 protected:
-    std::string _data;
-    std::string _prompt;
-    TextStyle _prompt_style;
-    TextStyle _content_style;
-    std::shared_ptr<IO> _io;
-    size_t _old_len{0};
+    std::string data_;
+    std::string prompt_;
+    TextStyle prompt_style_;
+    TextStyle content_style_;
+    std::shared_ptr<IO> io_;
+    LineRenderer renderer_{nullptr};
+    std::size_t cursor_offset_ = 0;
+    std::string suggestion_;
+    std::function<std::string(const std::string &, std::size_t)> suggestion_provider_;
+    Highlighter highlighter_;
 }; /* End of class Line */
 
-} /* End of namespace cmdly */
+}   // namespace skl::cmdly

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
@@ -8,8 +8,9 @@
 export module skl.cmdly:key;
 
 import std.compat;
-import fmt;
 import :formatter;
+import :utf8;
+import fmt;
 
 export namespace skl::cmdly {
 
@@ -19,6 +20,7 @@ public:
     static Key Tab;
     static Key Enter;
     static Key Esc;
+    static Key EndOfFile;
     static Key Backspace;
     static Key ArrowUp;
     static Key ArrowDown;
@@ -30,59 +32,103 @@ public:
     static Key F2;
     static Key F3;
     static Key F4;
+    static Key F5;
+    static Key F6;
+    static Key F7;
+    static Key F8;
+    static Key F9;
+    static Key F10;
+    static Key F11;
+    static Key F12;
+    static Key PageUp;
+    static Key PageDown;
+    static Key Delete;
 
-    static Key Ctrl(char c) noexcept { return Key(static_cast<char>(c - 'a' + 1)); }
+    static Key Ctrl(const char c) { return Key(static_cast<char>(c - 'a' + 1)); }
 
-    static Key Alt(char c) noexcept { return Key(fmt::format("\033[{}", static_cast<int>(c))); }
+    static Key Alt(const char c) { return Key(std::string("\033") + c); }
 
-    explicit Key(char code) noexcept
-        : _code(code)
-        , _special(false) {}
+    explicit Key(const char code)
+        : code_(code)
+        , special_(false) {}
 
-    explicit Key(std::string sequence) noexcept
-        : _code(0)
-        , _special(true)
-        , _sequence(std::move(sequence)) {
-        if (_sequence[0] == '^') _sequence[0] = '\033';
+    explicit Key(std::string sequence)
+        : code_(0)
+        , special_(true)
+        , sequence_(std::move(sequence)) {
+        if (!sequence_.empty() && sequence_[0] == '^') {
+            sequence_[0] = '\033';
+        }
     }
 
-    [[nodiscard]] char code() const noexcept { return _code; }
-
-    [[nodiscard]] std::string sequence() const noexcept { return _sequence; }
-
-    [[nodiscard]] bool isSpecial() const noexcept { return _special; }
-
-    [[nodiscard]] bool isPrintable() const noexcept { return !_special && std::isprint(_code); }
-
-    [[nodiscard]] std::string str() const noexcept {
-        if (_special) return _sequence;
-        return std::to_string(_code);
+    static Key Paste(const std::string &text) {
+        Key key(0);
+        key.text_ = text;
+        key.paste_ = true;
+        return key;
     }
 
-    [[nodiscard]] std::string info() const noexcept {
-        fmt::memory_buffer buf;
-        if (_special) {
-            fmt::format_to(std::back_inserter(buf), R"(<Key sequence=")");
-            for (unsigned char c : _sequence) {
-                if (c == '\033')
-                    fmt::format_to(std::back_inserter(buf), "^");
-                else if (std::isprint(c))
-                    fmt::format_to(std::back_inserter(buf), "{}", static_cast<char>(c));
-                else
-                    fmt::format_to(std::back_inserter(buf), "\\{}", static_cast<int>(c));
+    [[nodiscard]] bool isPaste() const { return paste_; }
+
+    static Key Text(const std::string &text) {
+        Key key(0);
+        key.text_ = text;
+        return key;
+    }
+
+    [[nodiscard]] const std::string &text() const { return text_; }
+
+    [[nodiscard]] char code() const { return code_; }
+
+    [[nodiscard]] std::string sequence() const { return sequence_; }
+
+    [[nodiscard]] bool isSpecial() const { return special_; }
+
+    [[nodiscard]] bool isPrintable() const {
+        return !special_ && (!text_.empty() || std::isprint(static_cast<unsigned char>(code_)));
+    }
+
+    [[nodiscard]] std::string str() const {
+        if (special_) {
+            return sequence_;
+        }
+        return text_.empty() ? std::to_string(code_) : text_;
+    }
+
+    [[nodiscard]] std::string info() const {
+        std::ostringstream oss;
+
+        oss << "<Key ";
+        if (special_) {
+            oss << "sequence=\"";
+            for (auto &c : sequence_) {
+                if (std::isprint(static_cast<unsigned char>(c))) {
+                    oss << c;
+                } else if (c == '\033') {
+                    oss << "^";
+                } else {
+                    oss << "\\" << int(c);
+                }
             }
-            fmt::format_to(std::back_inserter(buf), "\">");
-        } else if (std::isprint(static_cast<unsigned char>(_code)))
-            fmt::format_to(std::back_inserter(buf), R"(<Key code="{}">)", _code);
-        else
-            fmt::format_to(std::back_inserter(buf), R"(<Key code="\{}">)", static_cast<int>(_code));
-        return fmt::to_string(buf);
+            oss << "\"";
+        } else {
+            oss << "code=\"";
+            if (std::isprint(static_cast<unsigned char>(code_))) {
+                oss << code_;
+            } else {
+                oss << "\\" << int(code_);
+            }
+            oss << "\"";
+        }
+        oss << ">";
+
+        return oss.str();
     }
 
     friend bool operator<(const Key &key1, const Key &key2) { return key1.str() < key2.str(); }
 
     friend bool operator==(const Key &key1, const Key &key2) {
-        return (key1._code == key2._code) && (key1._special == key2._special) && (key1._sequence == key2._sequence);
+        return (key1.code_ == key2.code_) && (key1.special_ == key2.special_) && (key1.sequence_ == key2.sequence_);
     }
 
     friend bool operator!=(const Key &key1, const Key &key2) { return !(key1 == key2); }
@@ -93,9 +139,11 @@ public:
     }
 
 private:
-    char _code;
-    bool _special;
-    std::string _sequence;
+    char code_;
+    bool special_;
+    std::string sequence_;
+    std::string text_;
+    bool paste_ = false;
 }; /* End of class Key */
 
 }   // namespace skl::cmdly

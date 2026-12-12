@@ -1,71 +1,97 @@
 /*
- * Copyright (c) 2023 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
  * Copyright 2026 Sukanle
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
 
+module;
+
+#include <cerrno>
+#include <cstdlib>
+#include <unistd.h>
+
 export module skl.cmdly:history;
 
 import std.compat;
+import :exception;
 
 export namespace skl::cmdly {
 
 class History {
 public:
-    explicit History(size_t limit)
-        : _limit(limit)
-        , _index{-1} {}
+    explicit History(const std::size_t limit)
+        : limit_(limit)
+        , index_{-1} {}
 
     virtual ~History() = default;
 
     void insert(const std::string &line) {
-        if (line.empty()) {
+        if (limit_ == 0 || line.empty()) {
             return;
         }
 
-        if (!_lines.empty() && line == _lines.at(0)) {
+        if (!lines_.empty() && line == lines_.at(0)) {
             return;
         }
 
-        for (size_t i = 0; i < _lines.size(); ++i) {
-            if (_lines[i] == line) {
-                _lines.erase(_lines.begin() + static_cast<int>(i));
-                _lines.push_front(line);
+        for (std::size_t i = 0; i < lines_.size(); ++i) {
+            if (lines_[i] == line) {
+                lines_.erase(lines_.begin() + static_cast<int>(i));
+                lines_.push_front(line);
                 return;
             }
         }
 
-        _lines.push_front(line);
-        if (_lines.size() > _limit) _lines.pop_back();
+        lines_.push_front(line);
+        if (lines_.size() > limit_) {
+            lines_.pop_back();
+        }
     }
 
-    const std::deque<std::string> &lines() { return _lines; }
+    const std::deque<std::string> &lines() { return lines_; }
 
-    size_t length() { return _lines.size(); }
+    [[nodiscard]] std::size_t length() const { return lines_.size(); }
 
-    void clear() { _lines.clear(); }
+    void clear() {
+        lines_.clear();
+        rewind();
+        top_line_.clear();
+    }
 
-    void rewind() { _index = -1; }
+    [[nodiscard]] std::size_t find(const std::string &query, const std::size_t start = 0) const {
+        for (std::size_t i = start; i < lines_.size(); ++i) {
+            if (lines_[i].find(query) != std::string::npos) {
+                return i;
+            }
+        }
+        return lines_.size();
+    }
 
-    [[nodiscard]] bool isManipulated() const { return _index > -1; }
+    void rewind() { index_ = -1; }
 
-    void setTopLine(const std::string &line) { _top_line = line; }
+    [[nodiscard]] bool isManipulated() const { return index_ > -1; }
+
+    void setTopLine(const std::string &line) { top_line_ = line; }
 
     const std::string &currentLine() {
-        if (_index == -1) {
-            return _top_line;
+        if (index_ == -1) {
+            return top_line_;
         }
-        return _lines.at(_index);
+        return lines_.at(index_);
     }
 
     const std::string &next() {
-        if (_index < (static_cast<int>(_lines.size()) - 1)) _index++;
+        if (index_ < (static_cast<int>(lines_.size()) - 1)) {
+            index_++;
+        }
         return currentLine();
     }
 
     const std::string &prev() {
-        if (_index > -1) _index--;
+        if (index_ > -1) {
+            index_--;
+        }
         return currentLine();
     }
 
@@ -73,15 +99,15 @@ public:
     virtual void save() = 0;
 
 protected:
-    size_t _limit;
-    int _index;
-    std::string _top_line;
-    std::deque<std::string> _lines;
+    std::size_t limit_;
+    int index_;
+    std::string top_line_;
+    std::deque<std::string> lines_;
 }; /* End of class History */
 
 class MemoryHistory : public History {
 public:
-    explicit MemoryHistory(size_t limit = 128)
+    explicit MemoryHistory(std::size_t limit = 128)
         : History(limit) {}
 
     void load() override {}
@@ -91,29 +117,91 @@ public:
 
 class FileHistory : public History {
 public:
-    explicit FileHistory(std::filesystem::path file_path, size_t limit = 128)
+    explicit FileHistory(const std::filesystem::path &file_path, const std::size_t limit = 128)
         : History(limit)
-        , _file_path(std::move(file_path)) {}
+        , file_path_(file_path) {}
 
     void load() override {
-        std::ifstream fp(_file_path);
+        std::error_code error;
+        if (!std::filesystem::exists(file_path_, error)) {
+            if (error) {
+                throw IOError("could not check history file: " + error.message());
+            }
+            return;   // A new history has no file yet.
+        }
+        std::ifstream fp(file_path_);
+        if (!fp) {
+            throw IOError("could not open history file for reading");
+        }
+
         std::vector<std::string> tmp;
-
-        for (std::string line; std::getline(fp, line);)
+        for (std::string line; std::getline(fp, line);) {
             tmp.push_back(line);
+        }
 
-        for (auto &it : tmp | std::views::reverse)
+        if (!fp.eof()) {
+            throw IOError("could not read history file");
+        }
+
+        for (auto &it : std::views::reverse(tmp)) {
             insert(it);
+        }
     }
 
     void save() override {
-        std::ofstream fp(_file_path);
-        for (auto &line : _lines)
-            fp << line << "\n";
+        // Create the temporary file in the destination directory so rename is atomic.
+        std::string temp_path = file_path_.string() + ".tmp.XXXXXX";
+        int fd = ::mkstemp(temp_path.data());
+        if (fd < 0) {
+            throw IOError("could not create temporary history file");
+        }
+
+        try {
+            const auto write_all = [&](const std::string &data) {
+                std::size_t offset = 0;
+                while (offset < data.size()) {
+                    const auto n = ::write(fd, data.data() + offset, data.size() - offset);
+                    if (n < 0 && errno == EINTR) {
+                        continue;
+                    }
+                    if (n <= 0) {
+                        throw IOError("could not write history file");
+                    }
+                    offset += static_cast<std::size_t>(n);
+                }
+            };
+
+            for (const auto &line : lines_) {
+                write_all(line);
+                write_all("\n");
+            }
+
+            if (::fsync(fd) != 0) {
+                throw IOError("could not sync history file");
+            }
+
+            if (::close(fd) != 0) {
+                fd = -1;
+                throw IOError("could not close history file");
+            }
+            fd = -1;
+
+            std::error_code error;
+            std::filesystem::rename(temp_path, file_path_, error);
+            if (error) {
+                throw IOError("could not replace history file: " + error.message());
+            }
+        } catch (...) {
+            if (fd >= 0) {
+                ::close(fd);
+            }
+            ::unlink(temp_path.c_str());
+            throw;
+        }
     }
 
 private:
-    std::filesystem::path _file_path;
-}; /* End of class FileHistory */
+    std::filesystem::path file_path_;
+}; /* End of class MemoryHistory */
 
-} /* End of namespace cmdly */
+}   // namespace skl::cmdly

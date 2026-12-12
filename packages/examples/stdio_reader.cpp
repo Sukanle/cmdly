@@ -7,19 +7,22 @@
 
 import std.compat;
 import skl.cmdly;
-import fmt;
+
+using namespace skl::cmdly;
 
 int main() {
-    fmt::print("Welcome to STDIO Reader!\n");
-    fmt::print("Press various key combinations to see result\n");
-    fmt::print("To quit press <CTRL+C>\n");
+    std::cout << "Welcome to STDIO Reader!" << std::endl;
+    std::cout << "Press various key combinations to see result" << std::endl;
+    std::cout << "To quit press <CTRL+C>" << std::endl;
 
-    auto io = std::make_unique<skl::cmdly::StandardIO>();
+    auto io = std::make_unique<StandardIO>();
 
-    while (true) {
+    for (;;) {
         auto key = io->getKey();
-        fmt::print("{}\n", key.info());
-        if (key == skl::cmdly::Key::Ctrl('c')) break;
+        std::cout << key.info() << std::endl;
+        if (key == Key::Ctrl('c')) {
+            break;
+        }
     }
 
     return 0;
