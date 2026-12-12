@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -83,10 +83,10 @@ struct Color {
 }; /* End of struct Color */
 
 enum class FontStyle : std::uint16_t {
-    Default = 0,
-    Normal = 1,
-    Bold = 1 << 1,
-    Faint = 1 << 2,
+    DEFAULT = 0,
+    NORMAL = 1,
+    BOLD = 1 << 1,
+    FAINT = 1 << 2,
     Italic = 1 << 3,
     Underline = 1 << 4,
     Blink = 1 << 5,
@@ -156,7 +156,7 @@ public:
     static TextStyle Default;
 
     explicit TextStyle(const Color foreground_color = Color::Default, const Color background_color = Color::Default,
-        const FontStyle font_style = FontStyle::Default)
+        const FontStyle font_style = FontStyle::DEFAULT)
         : foreground_color_(foreground_color)
         , background_color_(background_color)
         , font_style_(font_style) {
@@ -183,7 +183,7 @@ private:
     [[nodiscard]] std::string convertToCodeSequence() const {
         if (foreground_color_ == Color::Default
             && background_color_ == Color::Default
-            && font_style_ == FontStyle::Default) {
+            && font_style_ == FontStyle::DEFAULT) {
             return "";
         }
         std::ostringstream oss;

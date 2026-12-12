@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -15,7 +15,7 @@ int main() {
 
     if (terminal->io()->isInteractive()) {
         std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
     }
 
     for (;;) {

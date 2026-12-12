@@ -33,7 +33,9 @@ Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 
 | C++ 标准 | 带模块功能的 C++23                                                                                         |
 | 包管理器 | [mcpp](https://github.com/mcpp-community/mcpp)（通过 [xlings](https://github.com/openxlings/xlings) 安装） |
 | 编译器   | mcpp 工具链（支持 GCC 14+ 或 Clang 18+ 的模块功能）                                                        |
-| 平台     | Linux/POSIX（行编辑器使用 `termios`、`poll` 以及 POSIX I/O 接口）                                          |
+| 平台     | Linux、macOS 及其他 POSIX 系统；Windows 10 (1607) 或更新版本                                               |
+
+在 Windows 上，`StandardIO` 通过 Win32 API 与 console 交互，并把 console 切换到等价的 raw 模式，因此需要 Windows 10 (1607) 或更新版本才能完整工作。Windows Terminal 以及较新的 `conhost` 支持本库依赖的虚拟终端序列（颜色、光标控制、按键读取）。
 
 ## 目录结构
 
@@ -139,7 +141,7 @@ int main() {
 
     if (terminal->io()->isInteractive()) {
         std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
     }
 
     for (;;) {
@@ -181,9 +183,13 @@ int main() {
     terminal->setAutosuggestionsEnabled(true);
     terminal->setHighlighter(highlighters::python);
 
-    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &cursor, const Terminal &term) {
-        cursor.moveToEnd();
-        term.writeText("\nhello!\n", TextStyle(Color::Red));
+    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &, const Terminal &term) {
+        // Erase the input line first, otherwise the message would leave a
+        // stale copy of it behind.
+        term.writeText("\r\033[K");
+        term.writeText("hello!\n", TextStyle(Color::Red));
+        // The message moved the cursor to another row; the next redraw starts
+        // from the current row.
         line.rebaseToCurrentRow();
         line.update();
         return KeyPressedListener::Status::CONTINUE;
@@ -305,7 +311,7 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 
 ## 输入与终端相关说明
 
-- `StandardIO` 使用 POSIX `termios`、`poll` 以及终端转义序列来实现交互式编辑功能。
+- `StandardIO` 使用 POSIX `termios`、`poll` 以及终端转义序列来实现交互式编辑功能；在 Windows 上则改为通过 Win32 API 驱动 console。
 - 渲染器从不向终端查询光标位置；它跟踪已绘制的行并做相对移动，因此不响应 DSR 的终端也能正常工作。
 - bracketed paste 会被规范化为单行。默认最大粘贴量为 1 MiB，超出即丢弃。
 - 字素簇处理覆盖常见终端场景，但并非 Unicode 字素分割（UAX #29）的完整实现。不同终端模拟器的渲染可能存在差异。

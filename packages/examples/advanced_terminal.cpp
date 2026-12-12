@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
- * Copyright 2026 Sukanle
+ * Copyright 2026 Sukanle <496973226@qq.com>
  *
  * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
  */
@@ -18,7 +18,8 @@ int main() {
 
     if (io->isInteractive()) {
         std::cout << "Welcome to Advanced Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
+        std::cout << "Press <CTRL+C> to discard the current line" << std::endl;
     }
 
     terminal->setPromptStyle(TextStyle(Color::Green));
@@ -27,9 +28,13 @@ int main() {
     terminal->setAutosuggestionsEnabled(true);
     terminal->setHighlighter(highlighters::python);
 
-    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &cursor, const Terminal &term) {
-        cursor.moveToEnd();
-        term.writeText("\nhello!\n", TextStyle(Color::Red));
+    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &, const Terminal &term) {
+        // Erase the input line first, otherwise the message printed below would
+        // leave a stale copy of it behind.
+        term.writeText("\r\033[K");
+        term.writeText("hello!\n", TextStyle(Color::Red));
+        // The message moved the terminal cursor to another row, so tell the
+        // renderer that the next redraw starts from the current row.
         line.rebaseToCurrentRow();
         line.update();
         return KeyPressedListener::Status::CONTINUE;

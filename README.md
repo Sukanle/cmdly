@@ -29,7 +29,9 @@ Cmdly is a C++ library for building interactive command-line editors, reminiscen
 | C++ standard    | C++23 with modules                                                                                                |
 | Package manager | [mcpp](https://github.com/mcpp-community/mcpp) (installed through [xlings](https://github.com/openxlings/xlings)) |
 | Compiler        | the mcpp toolchain (GCC 14+ or Clang 18+ modules support)                                                         |
-| Platform        | Linux/POSIX (the line editor uses `termios`, `poll` and POSIX IO)                                                 |
+| Platform        | Linux, macOS and other POSIX systems; Windows 10 (1607) or newer                                                  |
+
+On Windows, `StandardIO` talks to the console through the Win32 API and switches the console to its raw mode equivalent, so it needs Windows 10 (1607) or newer for full functionality. Windows Terminal and recent `conhost` builds support the virtual terminal sequences the library relies on for colors, cursor handling and key reading.
 
 ## Layout
 
@@ -135,7 +137,7 @@ int main() {
 
     if (terminal->io()->isInteractive()) {
         std::cout << "Welcome to Basic Console!" << std::endl;
-        std::cout << "To quit type \"exit\" or press <CTRL+C>" << std::endl;
+        std::cout << "To quit type \"exit\" or press <CTRL+D>" << std::endl;
     }
 
     for (;;) {
@@ -177,9 +179,13 @@ int main() {
     terminal->setAutosuggestionsEnabled(true);
     terminal->setHighlighter(highlighters::python);
 
-    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &cursor, const Terminal &term) {
-        cursor.moveToEnd();
-        term.writeText("\nhello!\n", TextStyle(Color::Red));
+    terminal->onKeyPressed(Key::Ctrl('h'), [](const Key &, Line &line, const Cursor &, const Terminal &term) {
+        // Erase the input line first, otherwise the message would leave a
+        // stale copy of it behind.
+        term.writeText("\r\033[K");
+        term.writeText("hello!\n", TextStyle(Color::Red));
+        // The message moved the cursor to another row; the next redraw starts
+        // from the current row.
         line.rebaseToCurrentRow();
         line.update();
         return KeyPressedListener::Status::CONTINUE;
@@ -301,7 +307,7 @@ Print banners only when `io->isInteractive()` is true.
 
 ## Input and terminal notes
 
-- `StandardIO` uses POSIX `termios`, `poll`, and terminal escape sequences for interactive editing.
+- `StandardIO` uses POSIX `termios`, `poll`, and terminal escape sequences for interactive editing; on Windows it drives the console through the Win32 API instead.
 - The renderer never asks the terminal for its cursor position; it tracks the drawn rows and moves relatively, so terminals that do not answer DSR work.
 - Bracketed paste is sanitized to a single line. The default maximum accepted paste is 1 MiB; oversized pastes are discarded.
 - Unicode cluster handling covers common terminal cases, but is not a complete implementation of Unicode grapheme segmentation (UAX #29). Rendering can differ between terminal emulators.
