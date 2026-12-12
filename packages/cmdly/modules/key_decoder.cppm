@@ -24,7 +24,7 @@ public:
     [[nodiscard]] bool pasting() const;
     [[nodiscard]] bool pending() const;
 
-    Key nextKey();
+    [[nodiscard]] std::optional<Key> nextKey();
 
     void flush();
     void reset();

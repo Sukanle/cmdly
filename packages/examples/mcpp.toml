@@ -1,6 +1,6 @@
 [package]
 name = "cmdly-examples"
-version = "1.0.0"
+version = "2.0.0"
 description = "Runnable examples for the cmdly line editor"
 license = "BSD-3-Clause AND Apache-2.0"
 standard = "c++23"

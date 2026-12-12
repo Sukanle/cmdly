@@ -6,6 +6,8 @@
 
 Cmdly 是一个用于构建交互式命令行编辑器的 C++ 库，类似 bash 的 readline 或 zsh 的 zle。它支持 POSIX 终端（Linux、macOS 及类似系统），同时也能从管道和重定向文件中读取命令。该库以 C++23 模块的形式分发，并使用 [mcpp](https://github.com/mcpp-community/mcpp) 进行构建。
 
+当前版本：**2.0.0**。各版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+
 - `Commercial-Ready`：Cmdly 是开源软件，可在商业项目中免费使用，因此非常适合个人及企业级应用。
 
 - `Easy Integration`：与现有项目的集成十分简单：只需在 C++23 模块项目中导入 `skl.cmdly` 模块，并将 `cmdly.cmdly` 添加为依赖项即可。
@@ -325,6 +327,7 @@ printf 'help\nexit\n' | ./build/examples/advanced_terminal
 - bracketed paste 会被规范化为单行。默认最大粘贴量为 1 MiB，超出即丢弃。
 - 字素簇处理覆盖常见终端场景，但并非 Unicode 字素分割（UAX #29）的完整实现。不同终端模拟器的渲染可能存在差异。
 - `Ctrl+C` 会取消 raw 模式下的当前编辑，但不会自动终止应用。空行时或流到达 EOF 时，`Ctrl+D` 结束 `terminal.run()`。
+- 失败通过 `std::expected` 报告：`readLine()`、`run()` 以及历史记录的加载/保存都不抛异常。只有底层传输（`IO::write()`，以及经它绘制的 `Terminal` 辅助方法如 `writeText()`）仍会抛出 `IOError`，因为写入失败会中止正在进行的绘制。
 
 ## 模块分区
 

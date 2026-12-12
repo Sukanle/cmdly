@@ -55,7 +55,7 @@ UTest decoder_named_keys{"terminal sequences decode to the named keys", [] {
                              const auto decode = [&decoder](const std::string &sequence) {
                                  for (const unsigned char byte : sequence)
                                      decoder.feed(byte);
-                                 return decoder.nextKey();
+                                 return decoder.nextKey().value();
                              };
 
                              expect(eq(decode("\x1b[2~"), skl::cmdly::Key::Insert));

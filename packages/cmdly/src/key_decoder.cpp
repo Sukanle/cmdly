@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright 2026 Sukanle <496973226@qq.com>
+ *
+ * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
+ */
+
 module skl.cmdly;
 
 namespace skl::cmdly {
@@ -77,10 +84,8 @@ void KeyDecoder::feed(const uint8_t byte) {
 
 [[nodiscard]] bool KeyDecoder::pending() const { return !_sequence.empty() || !_utf8_sequence.empty(); }
 
-Key KeyDecoder::nextKey() {
-    if (_keys.empty()) {
-        throw std::logic_error("no decoded key available");
-    }
+std::optional<Key> KeyDecoder::nextKey() {
+    if (_keys.empty()) return std::nullopt;
     Key key = _keys.front();
     _keys.pop_front();
     return key;

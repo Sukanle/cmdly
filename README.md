@@ -2,6 +2,8 @@
 
 Cmdly is a C++ library for building interactive command-line editors, reminiscent of popular tools like bash's readline or zsh's zle. It targets POSIX terminals (Linux, macOS and similar systems) and can also read commands from pipes and redirected files. It is distributed as a C++23 module and built with [mcpp](https://github.com/mcpp-community/mcpp).
 
+Current release: **2.0.0**. See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
+
 - `Commercial-Ready`: Cmdly is open-source and free for use in commercial projects, making it an ideal choice for both personal and business applications.
 
 - `Easy Integration`: Integration with existing projects is easy: import the `skl.cmdly` module in a C++23 module project and add `cmdly.cmdly` as a dependency.
@@ -321,6 +323,7 @@ Print banners only when `io->isInteractive()` is true.
 - Bracketed paste is sanitized to a single line. The default maximum accepted paste is 1 MiB; oversized pastes are discarded.
 - Unicode cluster handling covers common terminal cases, but is not a complete implementation of Unicode grapheme segmentation (UAX #29). Rendering can differ between terminal emulators.
 - `Ctrl+C` cancels the current edit in raw mode; it does not automatically terminate the application. `Ctrl+D` on an empty line or stream EOF ends `terminal.run()`.
+- Failures are reported as `std::expected`: `readLine()`, `run()` and the history load/save calls never throw. Only the low-level transport (`IO::write()`, and the `Terminal` helpers that draw through it such as `writeText()`) still raises `IOError`, because a write failure aborts the drawing in progress.
 
 ## Module partitions
 

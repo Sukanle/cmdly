@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2023-2026 by Łukasz Marcin Podkalicki <lpodkalicki@gmail.com>
+ * Copyright 2026 Sukanle <496973226@qq.com>
+ *
+ * SPDX-License-Identifier: BSD-3-Clause AND Apache-2.0
+ */
+
 module;
 
 #ifdef _WIN32
@@ -234,14 +241,14 @@ void StandardIO::endSession() noexcept {
 Key StandardIO::getKey() {
     SessionGuard guard(*this);
     while (true) {
-        if (_decoder.hasKey()) return _decoder.nextKey();
+        if (const auto key = _decoder.nextKey()) return *key;
         unsigned char byte = 0;
         const auto result =
             readByte(_input_fd, byte, _decoder.pasting() ? -1 : (_decoder.pending() ? _escape_timeout_ms : -1));
         if (result != ReadResult::BYTE) {
             if (_decoder.pending() || (result == ReadResult::ENDOFFILE && _decoder.pasting())) {
                 _decoder.flush();
-                if (_decoder.hasKey()) return _decoder.nextKey();
+                if (const auto key = _decoder.nextKey()) return *key;
             }
             if (result == ReadResult::ENDOFFILE) return Key::EndOfFile;
             continue;
