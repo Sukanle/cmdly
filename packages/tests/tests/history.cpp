@@ -104,7 +104,10 @@ UTest file_history_round_trip{"FileHistory saves and loads lines", [] {
                                   expect(fatal(eq(loaded.length(), 2u)));
                                   expect(eq(loaded.next(), "second"));
                                   expect(eq(loaded.next(), "first"));
-                                  std::filesystem::remove_all(path);
+
+                                  std::error_code cleanup;
+                                  std::filesystem::remove_all(path, cleanup);
+                                  expect(!cleanup);
                               }};
 
 UTest file_history_save_failure_keeps_data{
@@ -125,9 +128,14 @@ UTest file_history_save_failure_keeps_data{
         expect(eq(int(saved.error().code().value()), int(std::errc::no_such_file_or_directory)));
 #endif
 
-        std::ifstream in(file);
-        std::string line;
-        expect(fatal(static_cast<bool>(std::getline(in, line))));
-        expect(eq(line, "preserved"));
-        std::filesystem::remove_all(path);
+        {
+            std::ifstream in(file);
+            std::string line;
+            expect(fatal(static_cast<bool>(std::getline(in, line))));
+            expect(eq(line, "preserved"));
+        }
+
+        std::error_code cleanup;
+        std::filesystem::remove_all(path, cleanup);
+        expect(!cleanup);
     }};
